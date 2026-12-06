@@ -181,6 +181,12 @@ keypress can answer yes. `wait` holds the accepting button off for that long onc
 opens, counting whole seconds down on it, as in `Yes (3)`. A headless test has to post a job
 after the wait, since the dispatcher promotes a due timer only after running one.
 
+**`ui:LaunchDialog` is the build and import dialog, and it is the library's**, so the launcher
+and a tool that starts a project report the same way. `RunAsync` with a project titles it
+from the mode, and the overload taking a title is for a tool that starts the project its own
+way, such as several copies. A step at `GodotLaunchStage.Waiting` keeps Cancel live, which
+is what a pause between copies needs, and `Starting` turns it off.
+
 **Both call the generated `InitializeComponent`.** Defining one that calls
 `AvaloniaXamlLoader.Load` leaves every named field null, which is the rule in
 `.claude/avalonia.md` and which both of these broke until it was caught by a test.

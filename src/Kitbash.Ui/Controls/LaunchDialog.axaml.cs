@@ -1,12 +1,11 @@
 using Avalonia.Controls;
 using Kitbash.Core.Godot;
-using Kitbash.Ui.Controls;
-using Kitbash.ViewModels;
 
-namespace Kitbash.Views;
+namespace Kitbash.Ui.Controls;
 
 /// <summary>
-/// Reports building and importing while a project opens.
+/// Reports building and importing while a project opens. The launcher's and any tool's that
+/// starts a project, so both look the same.
 /// </summary>
 public partial class LaunchDialog : DialogWindow
 {
@@ -50,7 +49,33 @@ public partial class LaunchDialog : DialogWindow
             _ => "Starting",
         };
 
-        var dialog = new LaunchDialog { Title = $"{verb} {name}", _mode = mode };
+        return await RunAsync(owner, $"{verb} {name}", mode, work);
+    }
+
+    /// <summary>
+    /// The same dialog for a tool that runs the project its own way, under a title of its own,
+    /// such as one that starts several copies.
+    /// </summary>
+    public static Task<GodotLaunchOutcome> RunAsync(
+        Window owner,
+        string title,
+        Func<IProgress<GodotLaunchStep>, CancellationToken, Task> work)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+
+        return RunAsync(owner, title, GodotLaunchMode.Play, work);
+    }
+
+    private static async Task<GodotLaunchOutcome> RunAsync(
+        Window owner,
+        string title,
+        GodotLaunchMode mode,
+        Func<IProgress<GodotLaunchStep>, CancellationToken, Task> work)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(work);
+
+        var dialog = new LaunchDialog { Title = title, _mode = mode };
 
         // A rebuild has already deleted something by the time it can be cancelled, so it
         // says what that leaves rather than the note the other two modes carry.
@@ -165,6 +190,7 @@ public partial class LaunchDialog : DialogWindow
             GodotLaunchStage.Starting => _mode == GodotLaunchMode.Editor
                 ? "Starting the editor"
                 : "Starting the project",
+            GodotLaunchStage.Waiting => "Waiting to start the next one",
             _ => "Checking what this project needs",
         };
 

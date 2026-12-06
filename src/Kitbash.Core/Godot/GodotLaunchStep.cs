@@ -29,6 +29,9 @@ public enum GodotLaunchStage
 
     /// <summary>Starting the editor. Nothing waits on this.</summary>
     Starting,
+
+    /// <summary>A pause between starting one copy of a project and the next, which can still be cancelled.</summary>
+    Waiting,
 }
 
 /// <param name="Stage">What is happening.</param>

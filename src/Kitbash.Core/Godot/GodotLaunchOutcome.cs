@@ -1,4 +1,4 @@
-namespace Kitbash.ViewModels;
+namespace Kitbash.Core.Godot;
 
 /// <summary>How a launch ended, once the dialog over it has gone.</summary>
 public enum GodotLaunchOutcome
