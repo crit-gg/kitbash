@@ -488,7 +488,7 @@ public partial class LauncherWindow : ChromelessWindow
 
         // Last, behind a separator, and it names its tool, so a click on the wrong card is
         // visible before it is confirmed.
-        if (card.Tool is { } tool)
+        if (card is { CanRemove: true, Tool: { } tool })
         {
             Separate(menu);
             menu.Items.Add(Item(

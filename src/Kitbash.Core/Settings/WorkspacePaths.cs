@@ -28,6 +28,9 @@ public sealed class WorkspacePaths
     /// <summary>Personal settings, kept out of git.</summary>
     public string UserDirectory => Path.Combine(KitbashDirectory, "user");
 
+    /// <summary>Tools the workspace carries itself, one folder each, committed to git.</summary>
+    public string ToolsDirectory => Path.Combine(KitbashDirectory, ToolsDirectoryName);
+
     /// <summary>Path backing one scope in one layer. The file need not exist.</summary>
     public string FileFor(SettingsScope scope, SettingsLayer layer)
     {

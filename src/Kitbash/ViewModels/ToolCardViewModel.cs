@@ -87,8 +87,19 @@ public partial class ToolCardViewModel : ObservableObject
     /// </summary>
     public bool IsFromWorkspace => Workspaces.Count > 0;
 
-    /// <summary>The tool declares itself the loose way, so it is one somebody is building.</summary>
-    public bool IsInDevelopment => Tool?.Manifest.IsDevelopment == true;
+    /// <summary>
+    /// The tool declares itself the loose way, so it is one somebody is building. A tool a
+    /// workspace carries is the team's, and the workspace mark says so instead.
+    /// </summary>
+    public bool IsInDevelopment => Tool?.Manifest.IsDevelopment == true && !IsCarried;
+
+    /// <summary>
+    /// The tool can be taken off the page. One a workspace carries is files in the team's
+    /// repository, so it goes when the folder does.
+    /// </summary>
+    public bool CanRemove => Tool is not null && !IsCarried;
+
+    private bool IsCarried => Tool?.Id.Source == ToolId.WorkspaceSource;
 
     /// <summary>What that mark says on hover.</summary>
     public string DevelopmentTip => "In development, from a folder on this machine";

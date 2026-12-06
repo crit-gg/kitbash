@@ -658,6 +658,7 @@ public partial class App : Application
             .AddSingleton<IToolRuntime, ToolRuntime>()
             .AddSingleton<IToolFolderReader, ToolFolderReader>()
             .AddSingleton<IInstalledTools, InstalledTools>()
+            .AddSingleton<IWorkspaceTools, WorkspaceTools>()
             .AddSingleton<IProvidedTools, ProvidedTools>()
             .AddSingleton<IToolStarter, ToolStarter>()
             .AddSingleton<ToolProgressReader>()

@@ -627,7 +627,10 @@ forgets the path and deletes nothing. **A tool being worked on declares almost n
 and the version from the folder, and a folder holding one `.csproj` and no declaration at
 all is read as that project. A command is refused in a published manifest, since it runs a
 program a payload does not carry. **A tool in development is marked on its card**, the atom
-in the warning tint, since it runs from a folder rather than from anything installed. **Step 7, the GitHub login, is what is left**, so a private repository cannot be
+in the warning tint, since it runs from a folder rather than from anything installed. **A
+workspace can carry its own tools** in `.kitbash/tools/`, one folder each in any of those
+same forms, under a `workspace.` id. They are installed in that workspace alone with nothing
+to click, wear the workspace mark and cannot be removed from the page. **Step 7, the GitHub login, is what is left**, so a private repository cannot be
 read and checking costs the unauthenticated allowance. `ITool`, `IToolActivation`,
 `IToolRegistry` and the mock catalogue are gone, and Core keeps only
 `SettingsScope.ForTool`. **No tool is published anywhere**, so nothing was measured

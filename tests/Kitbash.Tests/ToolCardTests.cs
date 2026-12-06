@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -218,6 +219,58 @@ public sealed class ToolCardTests
 
         Assert.False(card.IsInDevelopment);
         Assert.False(DevelopmentMark_(Draw(card)).IsVisible);
+    }
+
+    /// <summary>
+    /// A tool a workspace carries in its own folder is the team's. It wears the workspace
+    /// mark and never the development atom, whichever form its folder takes.
+    /// </summary>
+    [AvaloniaFact]
+    public void AToolAWorkspaceCarriesWearsTheWorkspaceMarkAlone()
+    {
+        var card = Card(icon: null, development: true, providedBy: ["Art"], tool: "workspace.export");
+
+        Assert.False(card.IsInDevelopment);
+        Assert.False(card.CanRemove);
+
+        var drawn = Draw(card);
+
+        Assert.True(Mark_(drawn).IsVisible);
+        Assert.Equal("Provided by the Art workspace", ToolTip.GetTip(Mark_(drawn)));
+        Assert.False(DevelopmentMark_(drawn).IsVisible);
+    }
+
+    /// <summary>
+    /// The card's menu ends with Remove or Uninstall, and a carried tool has neither, since
+    /// it is files in the team's repository.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("foundry", true)]
+    [InlineData("workspace.export", false)]
+    public void OnlyAToolThatCanBeRemovedOffersIt(string tool, bool removable)
+    {
+        var drawn = Draw(Card(
+            icon: null,
+            providedBy: ["Art"],
+            tool: tool,
+            menu: [new ToolMenuItemViewModel("Open folder", () => { })]));
+
+        var button = Assert.Single(
+            drawn.GetLogicalDescendants().OfType<Button>(),
+            candidate => candidate.IsVisible && candidate.GetLogicalDescendants().OfType<Icon>()
+                .Any(icon => icon.Glyph == IconGlyph.DotsVerticalRounded));
+
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        // The menu is an overlay popup, so its items are in the window's own visual tree.
+        var headers = TopLevel.GetTopLevel(button)!.GetVisualDescendants()
+            .OfType<MenuItem>()
+            .Select(item => item.Header)
+            .ToArray();
+
+        Assert.Contains("Open folder", headers);
+        Assert.Equal(removable, headers.Contains("Uninstall Foundry"));
     }
 
     /// <summary>One workspace reads as one rather than as a list of one.</summary>
@@ -500,6 +553,8 @@ public sealed class ToolCardTests
     /// <param name="script">A script, which is what the compact card is drawn for.</param>
     /// <param name="development">The tool declares itself the loose way.</param>
     /// <param name="providedBy">The workspaces whose lists name the repository it came from.</param>
+    /// <param name="tool">The whole id, whose source decides what kind of tool it is.</param>
+    /// <param name="menu">The card's menu, which draws the button that opens it.</param>
     /// <param name="actions">What the card promotes out of its menu, which grows it.</param>
     private static ToolCardViewModel Card(
         Bitmap? icon,
@@ -508,9 +563,11 @@ public sealed class ToolCardTests
         string summary = "A tool",
         bool development = false,
         IReadOnlyList<string>? providedBy = null,
+        string tool = "foundry",
+        IReadOnlyList<ToolMenuItemViewModel>? menu = null,
         params string[] actions)
     {
-        Assert.True(ToolId.TryParse("foundry", out var id));
+        Assert.True(ToolId.TryParse(tool, out var id));
 
         var payload = new ToolPayload(ToolPayload.AnyRuntime, null, 0, null, "run");
         var manifest = Manifest(id, name, script) with
@@ -527,7 +584,8 @@ public sealed class ToolCardTests
                 manifest,
                 ToolCommand.For(payload, "/tools/foundry")),
             null,
-            actions: actions)
+            actions: actions,
+            menu: menu)
         {
             Icon = icon,
             IsCompact = script,

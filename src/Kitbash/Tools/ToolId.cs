@@ -15,6 +15,12 @@ public readonly record struct ToolId
     /// </summary>
     public const string LocalSource = "local";
 
+    /// <summary>
+    /// The source a tool takes when a workspace carries it in its own <c>.kitbash/tools</c>.
+    /// Reserved for the same reason as <see cref="LocalSource"/>.
+    /// </summary>
+    public const string WorkspaceSource = "workspace";
+
     private ToolId(string? source, string name)
     {
         Source = source;

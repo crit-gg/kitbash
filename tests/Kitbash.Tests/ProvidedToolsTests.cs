@@ -22,7 +22,7 @@ public sealed class ProvidedToolsTests
             InForce = [Global(Foundry)],
         };
 
-        var provided = Assert.Single(new ProvidedTools(list).Here([Installed(Foundry, global: true)]));
+        var provided = Assert.Single(Provided(list).Here([Installed(Foundry, global: true)]));
 
         Assert.Equal("github.foundry", provided.Tool.Id.Value);
 
@@ -43,7 +43,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Art", Foundry), In("Docs", Foundry), In("Art", Splice)],
         };
 
-        var provided = Assert.Single(new ProvidedTools(list).Here([Installed(Foundry, global: false)]));
+        var provided = Assert.Single(Provided(list).Here([Installed(Foundry, global: false)]));
 
         Assert.Equal(["Art", "Docs"], provided.Workspaces);
     }
@@ -61,7 +61,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Docs", Foundry)],
         };
 
-        Assert.Empty(new ProvidedTools(list).Here([Installed(Foundry, global: false)]));
+        Assert.Empty(Provided(list).Here([Installed(Foundry, global: false)]));
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Docs", Splice)],
         };
 
-        Assert.Equal(expected, new ProvidedTools(list).Here([Installed(Foundry, global)]).Count);
+        Assert.Equal(expected, Provided(list).Here([Installed(Foundry, global)]).Count);
     }
 
     /// <summary>
@@ -98,7 +98,7 @@ public sealed class ProvidedToolsTests
 
         var linked = Tool(id, origin: null) with { IsLinked = true };
 
-        Assert.Empty(Assert.Single(new ProvidedTools(list).Here([linked])).Workspaces);
+        Assert.Empty(Assert.Single(Provided(list).Here([linked])).Workspaces);
     }
 
     /// <summary>
@@ -113,7 +113,7 @@ public sealed class ProvidedToolsTests
             InForce = [],
         };
 
-        Assert.Single(new ProvidedTools(list).Here([Installed(url: null, global: false)]));
+        Assert.Single(Provided(list).Here([Installed(url: null, global: false)]));
     }
 
     /// <summary>
@@ -129,7 +129,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Art", Foundry)],
         };
 
-        Assert.Empty(Assert.Single(new ProvidedTools(list).Here([Installed(Foundry, global: false)])).Workspaces);
+        Assert.Empty(Assert.Single(Provided(list).Here([Installed(Foundry, global: false)])).Workspaces);
     }
 
     /// <summary>An address is a repository however it is spelled, so the match ignores case.</summary>
@@ -141,7 +141,7 @@ public sealed class ProvidedToolsTests
             InForce = [Global("https://GitHub.com/Owner/Foundry")],
         };
 
-        Assert.Single(new ProvidedTools(list).Here([Installed(Foundry, global: false)]));
+        Assert.Single(Provided(list).Here([Installed(Foundry, global: false)]));
     }
 
     /// <summary>
@@ -153,7 +153,7 @@ public sealed class ProvidedToolsTests
     {
         var list = new FakeToolRepositoryList();
 
-        Assert.Empty(new ProvidedTools(list).Here([]));
+        Assert.Empty(Provided(list).Here([]));
         Assert.Equal(0, list.Reads);
         Assert.Equal(0, list.WorkspaceReads);
     }
@@ -171,7 +171,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Art", Splice)],
         };
 
-        var tools = new ProvidedTools(list);
+        var tools = Provided(list);
 
         Assert.Equal(2, tools.Here([Installed(Foundry, global: true), Installed(Splice, global: false)]).Count);
         Assert.Equal(1, list.Reads);
@@ -196,7 +196,7 @@ public sealed class ProvidedToolsTests
             Workspaces = [In("Docs", Foundry)],
         };
 
-        var tools = new ProvidedTools(list);
+        var tools = Provided(list);
         var docs = new Workspace("/work/docs", "Docs", Exists: true, HasRepository: false);
 
         var provided = Assert.Single(tools.For([Installed(Foundry, global: false)], docs));
@@ -223,11 +223,81 @@ public sealed class ProvidedToolsTests
 
         var art = new Workspace("/work/art", "Art", Exists: true, HasRepository: false);
 
-        Assert.Empty(new ProvidedTools(list).For([Installed(Foundry, global: false)], art));
+        Assert.Empty(Provided(list).For([Installed(Foundry, global: false)], art));
     }
 
     private static ToolRepositorySource Global(string url) =>
         new(ToolRepositorySource.GitHub, WebAddress.Parse(url), "the global config");
+
+    /// <summary>
+    /// The open workspace carries a tool in its own folder, so it is here with nothing
+    /// installed and no list naming it, and the mark names the workspace.
+    /// </summary>
+    [Fact]
+    public void AToolTheOpenWorkspaceCarriesIsHere()
+    {
+        var art = Place("Art");
+        var carried = new FakeWorkspaceTools { [art.Name] = [Carried("export")] };
+
+        var provided = Assert.Single(
+            new ProvidedTools(new FakeToolRepositoryList(), carried, new FakeRegistry(art)).Here([]));
+
+        Assert.Equal("workspace.export", provided.Tool.Id.Value);
+        Assert.Equal(["Art"], provided.Workspaces);
+    }
+
+    /// <summary>One named workspace gets its own carried tools and never the open one's.</summary>
+    [Fact]
+    public void AToolAnotherWorkspaceCarriesIsOnlyThere()
+    {
+        var art = Place("Art");
+        var docs = Place("Docs");
+        var carried = new FakeWorkspaceTools
+        {
+            [art.Name] = [Carried("export")],
+            [docs.Name] = [Carried("publish")],
+        };
+
+        var tools = new ProvidedTools(new FakeToolRepositoryList(), carried, new FakeRegistry(art));
+
+        var provided = Assert.Single(tools.For([], docs));
+
+        Assert.Equal("workspace.publish", provided.Tool.Id.Value);
+        Assert.Equal(["Docs"], provided.Workspaces);
+    }
+
+    /// <summary>A folder that has gone carries nothing, so it is not even asked.</summary>
+    [Fact]
+    public void AMissingWorkspaceCarriesNothing()
+    {
+        var gone = Place("Art") with { Exists = false };
+        var carried = new FakeWorkspaceTools { [gone.Name] = [Carried("export")] };
+
+        Assert.Empty(new ProvidedTools(new FakeToolRepositoryList(), carried, new FakeRegistry(gone)).Here([]));
+    }
+
+    /// <summary>Carried and installed tools are one list in name order.</summary>
+    [Fact]
+    public void CarriedAndInstalledToolsAreOrderedByName()
+    {
+        var art = Place("Art");
+        var list = new FakeToolRepositoryList { InForce = [Global(Foundry)] };
+        var carried = new FakeWorkspaceTools { [art.Name] = [Carried("zebra"), Carried("alpha")] };
+
+        var provided = new ProvidedTools(list, carried, new FakeRegistry(art))
+            .Here([Installed(Foundry, global: true)]);
+
+        Assert.Equal(["alpha", "foundry", "zebra"], provided.Select(tool => tool.Tool.Name));
+    }
+
+    /// <summary>The rule for installed tools alone, with no workspace open.</summary>
+    private static ProvidedTools Provided(FakeToolRepositoryList list) =>
+        new(list, new FakeWorkspaceTools(), new FakeRegistry(null));
+
+    private static Workspace Place(string name) => new($"/workspaces/{name}", name, Exists: true, HasRepository: true);
+
+    private static InstalledTool Carried(string name) =>
+        Tool(ToolId.For(ToolId.WorkspaceSource, name), origin: null);
 
     private static ToolRepositorySource In(string workspace, string url) =>
         new(ToolRepositorySource.GitHub, WebAddress.Parse(url), $"the {workspace} workspace", workspace);
@@ -309,5 +379,30 @@ public sealed class ProvidedToolsTests
 
         public void WriteGlobal(IReadOnlyList<ToolRepositorySource> repositories) =>
             throw new NotSupportedException();
+    }
+
+    /// <summary>What each workspace carries, by name. A workspace not named carries nothing.</summary>
+    private sealed class FakeWorkspaceTools : Dictionary<string, IReadOnlyList<InstalledTool>>, IWorkspaceTools
+    {
+        public IReadOnlyList<InstalledTool> Read(Workspace workspace) =>
+            TryGetValue(workspace.Name, out var tools) ? tools : [];
+    }
+
+    /// <summary>Only the open workspace is read here.</summary>
+    private sealed class FakeRegistry(Workspace? current) : IWorkspaceRegistry
+    {
+        public IReadOnlyList<Workspace> All => current is null ? [] : [current];
+
+        public Workspace? Current => current;
+
+        public Workspace Add(string folder) => throw new NotSupportedException();
+
+        public void Remove(string root) => throw new NotSupportedException();
+
+        public void Rename(string root, string? name) => throw new NotSupportedException();
+
+        public void SetCurrent(string root) => throw new NotSupportedException();
+
+        public void Refresh() => throw new NotSupportedException();
     }
 }

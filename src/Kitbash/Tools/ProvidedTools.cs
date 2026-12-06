@@ -5,23 +5,30 @@ namespace Kitbash.Tools;
 /// <summary>
 /// Matches what is installed against the lists in force. A tool the global list provides is
 /// here in every workspace and one a workspace provides is here only where it is listed.
+/// A tool a workspace carries in its own folder is here in that workspace alone.
 /// </summary>
 public sealed class ProvidedTools : IProvidedTools
 {
     private readonly IToolRepositoryList _list;
+    private readonly IWorkspaceTools _carried;
+    private readonly IWorkspaceRegistry _workspaces;
 
-    public ProvidedTools(IToolRepositoryList list)
+    public ProvidedTools(IToolRepositoryList list, IWorkspaceTools carried, IWorkspaceRegistry workspaces)
     {
         ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(carried);
+        ArgumentNullException.ThrowIfNull(workspaces);
 
         _list = list;
+        _carried = carried;
+        _workspaces = workspaces;
     }
 
     public IReadOnlyList<ProvidedTool> Here(IReadOnlyList<InstalledTool> installed)
     {
         ArgumentNullException.ThrowIfNull(installed);
 
-        return Matched(installed, _list.Read);
+        return Joined(Matched(installed, _list.Read), _workspaces.Current);
     }
 
     public IReadOnlyList<ProvidedTool> For(IReadOnlyList<InstalledTool> installed, Workspace workspace)
@@ -29,7 +36,33 @@ public sealed class ProvidedTools : IProvidedTools
         ArgumentNullException.ThrowIfNull(installed);
         ArgumentNullException.ThrowIfNull(workspace);
 
-        return Matched(installed, () => _list.ReadFor(workspace));
+        return Joined(Matched(installed, () => _list.ReadFor(workspace)), workspace);
+    }
+
+    /// <summary>
+    /// <paramref name="matched"/> with the tools <paramref name="workspace"/> carries itself,
+    /// all ordered by name the way the installed list is.
+    /// </summary>
+    private IReadOnlyList<ProvidedTool> Joined(IReadOnlyList<ProvidedTool> matched, Workspace? workspace)
+    {
+        if (workspace is not { Exists: true })
+        {
+            return matched;
+        }
+
+        var carried = _carried.Read(workspace);
+
+        if (carried.Count == 0)
+        {
+            return matched;
+        }
+
+        return
+        [
+            .. matched
+                .Concat(carried.Select(tool => new ProvidedTool(tool, [workspace.Name])))
+                .OrderBy(provided => provided.Tool.Name, StringComparer.CurrentCulture),
+        ];
     }
 
     /// <summary>

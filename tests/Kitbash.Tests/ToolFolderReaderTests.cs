@@ -31,6 +31,15 @@ public sealed class ToolFolderReaderTests : IDisposable
         Assert.Equal(["run", "--project", project, "--"], tool.Arguments);
     }
 
+    /// <summary>The source goes in front of the name, which is how a workspace marks its own.</summary>
+    [Fact]
+    public void TheSourceIsTheFirstPartOfTheId()
+    {
+        Write("Sprites.csproj", string.Empty);
+
+        Assert.Equal("workspace.sprites", _reader.Read(_root, ToolId.WorkspaceSource).Id.Value);
+    }
+
     /// <summary>Nothing guesses which of two projects was meant.</summary>
     [Fact]
     public void TwoProjectsAreRefused()

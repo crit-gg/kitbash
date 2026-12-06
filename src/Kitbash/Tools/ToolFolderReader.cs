@@ -29,14 +29,15 @@ public sealed class ToolFolderReader : IToolFolderReader
         _files = files;
     }
 
-    public InstalledTool Read(string directory)
+    public InstalledTool Read(string directory, string source = ToolId.LocalSource)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        ArgumentException.ThrowIfNullOrWhiteSpace(source);
 
         var manifest = Declared(directory) ?? Inferred(directory);
 
         return new InstalledTool(
-            ToolId.For(ToolId.LocalSource, manifest.Id),
+            ToolId.For(source, manifest.Id),
             manifest.Version,
             directory,
             manifest,

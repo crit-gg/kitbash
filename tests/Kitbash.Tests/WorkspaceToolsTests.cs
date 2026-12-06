@@ -32,6 +32,10 @@ public sealed class WorkspaceToolsTests : IDisposable
             .AddKitbashApplicationStorage()
             .AddKitbashWorkspaces()
             .AddSingleton<ToolLog>()
+            .AddSingleton<IToolManifestReader, ToolManifestReader>()
+            .AddSingleton<IToolRuntime, ToolRuntime>()
+            .AddSingleton<IToolFolderReader, ToolFolderReader>()
+            .AddSingleton<IWorkspaceTools, WorkspaceTools>()
             .AddSingleton<IToolRepositoryList, ToolRepositoryList>()
             .AddSingleton<IProvidedTools, ProvidedTools>()
             .BuildServiceProvider();
@@ -169,6 +173,94 @@ public sealed class WorkspaceToolsTests : IDisposable
         Assert.Empty(tools.Here([adopted]));
     }
 
+    /// <summary>
+    /// A tool committed under one workspace's <c>.kitbash/tools</c> is on the page there
+    /// with nothing installed, and gone when another workspace is open.
+    /// </summary>
+    [Fact]
+    public void AToolAWorkspaceCarriesMovesWithIt()
+    {
+        var art = Workspace("Art");
+        Workspace("Docs");
+
+        var folder = Path.Combine(new WorkspacePaths(art).ToolsDirectory, "export");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(
+            Path.Combine(folder, ToolManifestReader.DevelopmentFileName),
+            """{ "kind": "script", "command": ["python3", "export.py"] }""");
+
+        var tools = _services.GetRequiredService<IProvidedTools>();
+
+        Open("Art");
+
+        var carried = Assert.Single(tools.Here([]));
+
+        Assert.Equal("workspace.export", carried.Tool.Id.Value);
+        Assert.Equal(["Art"], carried.Workspaces);
+
+        Open("Docs");
+
+        Assert.Empty(tools.Here([]));
+
+        var registry = _services.GetRequiredService<IWorkspaceRegistry>();
+
+        // The workspaces page asks for one workspace by name, whichever is open.
+        Assert.Single(tools.For([], registry.All.Single(workspace => workspace.Name == "Art")));
+    }
+
+    /// <summary>
+    /// A committed script with no executable bit runs through its command, in its own
+    /// folder inside the workspace, and is told which workspace that is.
+    /// </summary>
+    [Fact]
+    public async Task ACarriedScriptRunsInItsFolderAndIsHandedTheWorkspace()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "There is no sh on Windows to run the script.");
+
+        var art = Workspace("Art");
+        var folder = Path.Combine(new WorkspacePaths(art).ToolsDirectory, "hello");
+
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "hello.sh"), "echo \"@kitbash detail $(pwd) $*\"\n");
+        File.WriteAllText(
+            Path.Combine(folder, ToolManifestReader.DevelopmentFileName),
+            """{ "kind": "script", "command": ["sh", "hello.sh"] }""");
+
+        Open("Art");
+
+        var tool = Assert.Single(_services.GetRequiredService<IProvidedTools>().Here([])).Tool;
+
+        List<ToolProgressStep> steps = [];
+        var progress = new Progress<ToolProgressStep>(step =>
+        {
+            lock (steps)
+            {
+                steps.Add(step);
+            }
+        });
+
+        var runner = new ToolScriptRunner(new ProcessRunner(new NoBundle()), new ToolProgressReader());
+        var outcome = await runner.RunAsync(tool, art, [], progress, TestContext.Current.CancellationToken);
+
+        // Progress reports through the thread pool, so the last one can land after the exit.
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+
+        Assert.True(outcome.Worked);
+
+        string detail;
+
+        lock (steps)
+        {
+            detail = steps.Select(step => step.Detail).OfType<string>().Single();
+        }
+
+        // The folder is compared by its end, since a temporary path may be a symbolic link.
+        var said = detail.Split(' ');
+
+        Assert.EndsWith(Path.Combine(".kitbash", "tools", "hello"), said[0], StringComparison.Ordinal);
+        Assert.Equal(["--workspace", art], said[1..]);
+    }
+
     /// <summary>A folder with a workspace config listing the repositories given.</summary>
     private string Workspace(string name, params string[] repositories)
     {
@@ -229,5 +321,12 @@ public sealed class WorkspaceToolsTests : IDisposable
         public string CacheFor(string application) => Path.Combine(root, "cache");
 
         public string RuntimeFor(string application) => Path.Combine(root, "runtime");
+    }
+
+    /// <summary>Not in a bundle, so there is nothing to take back out of the environment.</summary>
+    private sealed class NoBundle : IBundleEnvironment
+    {
+        public IReadOnlyDictionary<string, string> Outside { get; } =
+            new Dictionary<string, string>(StringComparer.Ordinal);
     }
 }

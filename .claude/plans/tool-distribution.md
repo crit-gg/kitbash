@@ -21,6 +21,10 @@ holding a manifest is a tool where it sits, under a `local.` id, and nothing is 
 and defaults the rest, and a folder holding one project needs no file at all. See A folder
 on this machine is the other way in.
 
+**A workspace can carry its own tools**, also outside the seven steps. Each folder under its
+`.kitbash/tools/` is a tool in that workspace, read the way Install from folder reads one,
+and nothing installs or removes it. See A workspace can carry its own tools.
+
 **A tool can also be a script**, which is outside the seven steps too. The manifest says
 `"kind": "script"` and declares what to ask for, and the launcher runs it under a modal
 rather than letting it go. That is manifest format 2 and it is the whole of what format 2
@@ -65,8 +69,10 @@ GitHub's real JSON was checked separately against `velopack/velopack` and
   the seam. GitHub releases is the first implementation.
 - **Repositories are listed in two places.** The global config offers a repository
   everywhere. A workspace's config offers one in that workspace alone.
-- **A workspace holds a repository list and nothing else.** No payload, no install
-  record, no version.
+- **A workspace holds a repository list, and it may carry tools of its own.** No install
+  record and no version for anything a repository offers. A tool committed under
+  `.kitbash/tools/` is the one exception, and it is the folder itself rather than a
+  record of one. See A workspace can carry its own tools.
 - **A tool is installed once for the machine, at one version.** Where it came from does
   not change that.
 - **Nothing installs or updates itself.** A person clicks Install, and a person clicks
@@ -671,6 +677,78 @@ space>"` reached the program as two arguments with the space intact, in the tool
 folder. **The Windows half of the program lookup has not been executed**, since this
 machine is Linux, so PATHEXT finding `dotnet.exe` is `ExecutableFinder`'s existing rule
 being trusted rather than something measured.
+
+## A workspace can carry its own tools
+
+**A folder under `.kitbash/tools/` is a tool in that workspace.** A team with a small tool,
+such as an export script, commits it beside the project rather than publishing a release
+and listing a repository. It is on the page as installed in that workspace and nowhere
+else, the moment the folder is there. There is no Install, no Update and no Remove.
+
+```
+<workspace>/.kitbash/
+  config/          the team's settings
+  user/            the person's own, ignored by git
+  tools/
+    export/
+      kitbash-tool.dev.json
+      export.py
+```
+
+It sits beside `config/` rather than in it, since `config/tools/<id>.toml` is already where a
+tool's team settings live. Only `user/` is ignored, so `tools/` travels in a clone.
+
+**Each direct subfolder is read the way Install from folder reads one.** All three forms
+work: `kitbash-tool.dev.json` naming a command, `kitbash-tool.json` naming a payload file in
+the folder, and a folder holding one `.csproj`. `IToolFolderReader.Read` takes the source,
+and `IWorkspaceTools` is the scan. A folder that will not read is logged and left out, and its
+neighbours are not affected. Two folders giving one id keep the first in ordinal folder order.
+
+**The id is `workspace.<name>`.** `workspace` is reserved the way `local` is, so no
+repository type may take it and nothing offered ever matches one, which is why no update is
+ever shown. Two workspaces carrying a tool of the same name share the id, so they share
+`<state>/tools/workspace.<name>/state.toml` and the answers a form remembers there. That is
+also true of one released tool used in two workspaces. The scan of `<state>/tools/` skips that
+folder, since it holds neither a version nor a link.
+
+**`IProvidedTools` is where they join the page.** `Here` adds the open workspace's and `For`
+adds the named one's, so the tools page and the workspaces page row both have them. Each
+carries the workspace's name, so the card draws the workspace mark with the same tooltip a
+workspace's repository gets. The list is sorted by name with the installed tools.
+
+**The card draws the workspace mark and never the development atom**, even for the loose
+form, since the tool is the team's rather than something one person is building. Its menu
+holds Open folder and no Remove, since removing it means deleting files from the team's
+repository, and that is a commit rather than a click.
+
+**Nothing writes to the folder.** The executable bit is never set, since that would show as
+a mode change in the team's git status. A committed script runs through a command such as
+`["sh", "export.sh"]` or `["python3", "export.py"]`, which needs no bit and works the same on
+every platform that has the program. A payload naming a script that lost its bit, which is
+any script committed from Windows, fails to start, and the command form is the answer.
+
+**Nothing asks before one runs.** A clone brings tools that can run with no install click,
+and Launch or Run is the consent. The Godot project in the same clone already runs its own
+editor plugins when it opens.
+
+**A branch that moves brings its tools with it.** The launcher reloads the workspace on a
+head move, and the tools page is drawn again after every load, so a checkout that adds or
+drops a folder changes the page. A folder added by hand shows at the next refresh.
+
+**A C# workspace does not compile them.** The .NET SDK's default globs skip folders whose
+name starts with a dot, so a `.cs` file under `.kitbash/tools/` is not part of the game's own
+assembly. Checked with `dotnet msbuild -getItem:Compile` against `Godot.NET.Sdk/4.7.1`.
+
+**The After launch page does not list them.** It lists what `IInstalledTools` reads, which is
+the machine's, and that page is the application's own file with no workspace in it. A carried
+tool takes the default `launcher.after.tool` action.
+
+Measured on Linux only, through `WorkspaceToolFolderTests`, the workspace cases in
+`ProvidedToolsTests` and `WorkspaceToolsTests`, and the card tests rendered in the real
+launcher window. A carried script with no executable bit was read from a real workspace and
+run by the real script runner, in its own folder, handed `--workspace`. **Windows and macOS
+have not been run.** Nothing here branches on the platform, and every path goes through
+`WorkspacePaths` and `IFileSystem`.
 
 ## Uninstalling
 
