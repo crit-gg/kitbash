@@ -75,6 +75,12 @@ public sealed class ToolFolderInstaller : IToolFolderInstaller
     /// </summary>
     private void Runnable(InstalledTool tool)
     {
+        if (tool.Build is { IsFile: false } build && _programs.Find(build.Program) is null)
+        {
+            throw new ToolInstallException(
+                $"'{build.Program}' is not installed, so {tool.Name} has nothing to build it.");
+        }
+
         if (!tool.Command.IsFile)
         {
             if (_programs.Find(tool.Command.Program) is null)
@@ -88,7 +94,7 @@ public sealed class ToolFolderInstaller : IToolFolderInstaller
 
         if (!_files.FileExists(tool.Executable))
         {
-            if (tool.Manifest.Command.Count > 0)
+            if (tool.Manifest.Command.Count > 0 || tool.Build is not null)
             {
                 return;
             }

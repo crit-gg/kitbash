@@ -154,6 +154,13 @@ public sealed class ToolManifestReader : IToolManifestReader
                 + "tool runs the payload it ships.");
         }
 
+        if (document.Build is { Count: > 0 } && !local)
+        {
+            throw new ToolManifestException(
+                "A build is named only by a tool in a folder on this machine, since a published "
+                + "tool ships already built.");
+        }
+
         var id = Identifier(document.Id);
 
         if (string.IsNullOrWhiteSpace(document.Name))
@@ -167,7 +174,7 @@ public sealed class ToolManifestReader : IToolManifestReader
         }
 
         List<ToolPayload> payloads = [.. (document.Payloads ?? []).Select(Payload)];
-        var command = local ? Command(document) : [];
+        var command = local ? Words(document.Command, "command") : [];
 
         if (payloads.Count == 0 && command.Count == 0)
         {
@@ -190,6 +197,7 @@ public sealed class ToolManifestReader : IToolManifestReader
         {
             Inputs = Inputs(document),
             Command = command,
+            Build = local ? Words(document.Build, "build") : [],
             TakesWorkspace = document.Workspace ?? true,
             AfterLaunch = AfterLaunch(document.AfterLaunch),
         };
@@ -218,7 +226,7 @@ public sealed class ToolManifestReader : IToolManifestReader
         }
 
         List<ToolPayload> payloads = [.. (document.Payloads ?? []).Select(Payload)];
-        var command = Command(document);
+        var command = Words(document.Command, "command");
 
         if (command.Count == 0 && payloads.Count == 0)
         {
@@ -240,6 +248,7 @@ public sealed class ToolManifestReader : IToolManifestReader
         {
             Inputs = Inputs(document),
             Command = command,
+            Build = Words(document.Build, "build"),
             IsDevelopment = true,
             TakesWorkspace = document.Workspace ?? true,
             AfterLaunch = AfterLaunch(document.AfterLaunch),
@@ -287,26 +296,27 @@ public sealed class ToolManifestReader : IToolManifestReader
     /// dropped, since the program is handed a list and a blank one would reach it as an
     /// argument nobody wrote.
     /// </summary>
-    private static IReadOnlyList<string> Command(Document document)
+    /// <param name="field">The field's name, for the message.</param>
+    private static IReadOnlyList<string> Words(IReadOnlyList<string>? words, string field)
     {
-        if (document.Command is not { Count: > 0 } words)
+        if (words is not { Count: > 0 })
         {
             return [];
         }
 
-        List<string> command = [];
+        List<string> line = [];
 
         foreach (var word in words)
         {
             if (Blank(word))
             {
-                throw new ToolManifestException("A word of the command is empty.");
+                throw new ToolManifestException($"A word of the {field} is empty.");
             }
 
-            command.Add(word.Trim());
+            line.Add(word.Trim());
         }
 
-        return command;
+        return line;
     }
 
     /// <summary>
@@ -615,6 +625,8 @@ public sealed class ToolManifestReader : IToolManifestReader
         public IReadOnlyList<InputDocument>? Inputs { get; init; }
 
         public IReadOnlyList<string>? Command { get; init; }
+
+        public IReadOnlyList<string>? Build { get; init; }
     }
 
     private sealed record InputDocument

@@ -593,11 +593,40 @@ needs no quoting and no quoting is honoured.
 | `version` | `0.0.0-dev`, which is what the card then shows |
 | `kind`, `inputs`, `icon`, `summary`, `category`, `workspace`, `afterLaunch` | the same as a manifest, and with no format to declare |
 | `command` | `payloads` is read instead, and a file naming neither is refused |
+| `build` | nothing is built before the tool runs |
 
 **The loose form carries no format number.** It never leaves this machine, so there is no
 older launcher to keep out of it, and it is read as the newest format the launcher knows.
 That is also why `command` is refused in a downloaded manifest: it runs a program a payload
-does not carry, and a repository has no business naming one.
+does not carry, and a repository has no business naming one. `build` is refused there for
+the same reason, and because a published tool ships already built.
+
+### A tool can be built before it runs
+
+`build` is a command line in the same shape as `command`, the program first and resolved
+the same way. The launcher runs it in the tool's folder before every launch, waits for it,
+and only then runs `command` or the payload. Nothing the launcher adds, the workspace or a
+form's answers, is handed to the build. A script builds before its form is drawn.
+
+**The build runs under a splash**, `ToolBuildSplash` in the launcher, which is the library's
+`ui:SplashWindow` wearing the tool's own art, or its first letter on the accent tile the way
+its card draws one, with its name, version and summary. The bar sweeps, since a build gives
+no fraction. **Closing the splash cancels the build**, killing it and everything it started,
+and the tool does not open. A second launch of a tool already building is dropped, since two
+builds of one folder fight over the same output.
+
+**A build that fails closes the splash and raises an error toast** naming the exit code,
+with Show output, which opens `ToolRunDialog` already finished, holding everything the build
+wrote to output and then to error. A build program that cannot be started is a toast with
+the reason and no output. Nothing about the build is written to disk.
+
+Installing from folder refuses a build program that is a bare name nothing on PATH answers
+to, the same rule `command` follows. A payload file a build has not written yet is no
+reason to refuse the folder.
+
+Measured on Linux with a fresh console project: `dotnet build` through the real runner
+returned in 0.8s and 0.6s again, and the `--no-build` run started the built program. MSBuild's
+reused nodes did not hold the pipes open. Neither Windows nor macOS has been run.
 
 **A `kitbash-tool.json` in a folder on this machine may name a command too**, read through
 `IToolManifestReader.ReadLocalFrom`. That is a workspace's own tool or one installed from a
@@ -614,11 +643,13 @@ work with nothing about them written down.
 
 A folder with no `kitbash-tool.dev.json` and no `kitbash-tool.json` is read as a project.
 Exactly one `.csproj` at its root is the tool: the project's name is the tool's name, its
-slug is the id, and the command is `dotnet run --project <the project> --`. Two projects
-are refused rather than guessed between, and the message says to add the loose form.
+slug is the id, the build is `dotnet build <the project>` and the command is
+`dotnet run --no-build --project <the project> --`. Two projects are refused rather than
+guessed between, and the message says to add the loose form.
 
-`dotnet run` builds before it runs, so a rebuild is what launching does and there is no
-step between changing the tool and seeing the change.
+The build runs on every launch, so a rebuild is what launching does and there is no step
+between changing the tool and seeing the change. It is split from the run so the launcher
+can tell when the build has ended, which one `dotnet run` would hide.
 
 ### A tool in development is marked on its card
 

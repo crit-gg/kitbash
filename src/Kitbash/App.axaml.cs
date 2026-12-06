@@ -663,6 +663,7 @@ public partial class App : Application
             .AddSingleton<IToolStarter, ToolStarter>()
             .AddSingleton<ToolProgressReader>()
             .AddSingleton<IToolScriptRunner, ToolScriptRunner>()
+            .AddSingleton<IToolBuilder, ToolBuilder>()
             .AddSingleton<IToolInputMemory, ToolInputMemory>()
             .AddSingleton<IToolRepositoryList, ToolRepositoryList>()
             .AddSingleton<IToolRepositoryFactory, ToolRepositoryFactory>()
@@ -706,6 +707,7 @@ public partial class App : Application
                 provider.GetRequiredService<IProvidedTools>(),
                 provider.GetRequiredService<IToolStarter>(),
                 provider.GetRequiredService<IToolScriptRunner>(),
+                provider.GetRequiredService<IToolBuilder>(),
                 provider.GetRequiredService<IToolInputMemory>(),
                 provider.GetRequiredService<IToolCatalogue>(),
                 provider.GetRequiredService<IToolInstaller>(),

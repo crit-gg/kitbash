@@ -42,7 +42,10 @@ public sealed class ToolFolderReader : IToolFolderReader
             directory,
             manifest,
             Command(directory, manifest),
-            IsLinked: true);
+            IsLinked: true)
+        {
+            Build = manifest.Build.Count == 0 ? null : Line(directory, manifest.Build),
+        };
     }
 
     /// <summary>
@@ -63,7 +66,7 @@ public sealed class ToolFolderReader : IToolFolderReader
 
     /// <summary>
     /// A folder holding one project and nothing else Kitbash reads. The project's own name
-    /// is the tool's, and building it is what running it means.
+    /// is the tool's, and it is built before every run.
     /// </summary>
     private ToolManifest Inferred(string directory)
     {
@@ -113,7 +116,8 @@ public sealed class ToolFolderReader : IToolFolderReader
         {
             // The last word is what stops dotnet reading the launcher's own arguments as
             // options of its own.
-            Command = [ProjectProgram, "run", "--project", projects[0], "--"],
+            Command = [ProjectProgram, "run", "--no-build", "--project", projects[0], "--"],
+            Build = [ProjectProgram, "build", projects[0]],
             IsDevelopment = true,
         };
     }
@@ -132,8 +136,11 @@ public sealed class ToolFolderReader : IToolFolderReader
                     $"{manifest.Name} {manifest.Version} has nothing to run on {_runtime.Identifier}.");
         }
 
-        return new ToolCommand(Program(directory, manifest.Command[0]), [.. manifest.Command.Skip(1)]);
+        return Line(directory, manifest.Command);
     }
+
+    private ToolCommand Line(string directory, IReadOnlyList<string> words) =>
+        new(Program(directory, words[0]), [.. words.Skip(1)]);
 
     /// <summary>
     /// A program carrying a separator, or one a file in the folder is named after, is that

@@ -629,7 +629,10 @@ runs from the folder it was built in and a rebuild needs no reinstall. Removing 
 forgets the path and deletes nothing. **A tool being worked on declares almost nothing**:
 `kitbash-tool.dev.json` names a command line such as `dotnet run` and takes the id, the name
 and the version from the folder, and a folder holding one `.csproj` and no declaration at
-all is read as that project. A command is refused in a downloaded manifest, since it runs a
+all is read as that project. **A tool in a folder can name a `build`**, which the launcher runs and waits for under
+a splash wearing the tool's mark before every launch, so a lone `.csproj` builds with
+`dotnet build` and then runs with `--no-build`. Closing the splash cancels the build, and a
+failed one raises a toast whose Show output opens the whole log. A command is refused in a downloaded manifest, since it runs a
 program a payload does not carry, and allowed in a `kitbash-tool.json` sitting in a folder on
 this machine, which is not marked as in development. **A tool in development is marked on its card**, the atom
 in the warning tint, since it runs from a folder rather than from anything installed. **A

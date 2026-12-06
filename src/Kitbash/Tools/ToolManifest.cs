@@ -42,6 +42,12 @@ public sealed record ToolManifest(
     public IReadOnlyList<string> Command { get; init; } = [];
 
     /// <summary>
+    /// The command line that builds the tool, run to completion before <see cref="Command"/>.
+    /// Empty for every published manifest and for a tool with nothing to build.
+    /// </summary>
+    public IReadOnlyList<string> Build { get; init; } = [];
+
+    /// <summary>
     /// The loose form declared it, or a project in the folder stood in for one. Never true
     /// of a manifest a repository published.
     /// </summary>

@@ -112,6 +112,27 @@ public partial class ToolRunDialog : DialogWindow
         return failure is null ? outcome : null;
     }
 
+    /// <summary>Shows what a build wrote, as a run that has already finished.</summary>
+    public static Task ShowBuildOutputAsync(Window owner, InstalledTool tool, ToolBuildOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(tool);
+        ArgumentNullException.ThrowIfNull(outcome);
+
+        var dialog = new ToolRunDialog { Title = $"Building {tool.Name}" };
+
+        foreach (var line in outcome.Output)
+        {
+            dialog.Append(line);
+        }
+
+        dialog.Finish(
+            outcome.Worked ? $"{tool.Name} built" : $"{tool.Name} did not build",
+            outcome.Worked ? null : $"The build stopped with code {outcome.ExitCode}.");
+
+        return dialog.ShowFor<bool>(owner);
+    }
+
     /// <summary>Whether the script has written a line the log is holding.</summary>
     public bool HasOutput => _lines.Count > 0;
 
@@ -151,18 +172,24 @@ public partial class ToolRunDialog : DialogWindow
     /// opens, and the one button left closes the window.
     /// </summary>
     /// <param name="exitCode">Zero for a run that worked, which is kept only for its log.</param>
-    public void Finish(string subject, int exitCode)
-    {
-        var worked = exitCode == 0;
+    public void Finish(string subject, int exitCode) =>
+        Finish(
+            exitCode == 0 ? $"{subject} finished" : $"{subject} did not finish",
+            exitCode == 0 ? null : $"The script stopped with code {exitCode}.");
 
-        Stage.Text = worked ? $"{subject} finished" : $"{subject} did not finish";
+    /// <param name="failure">What went wrong, or null for work that worked.</param>
+    private void Finish(string stage, string? failure)
+    {
+        var worked = failure is null;
+
+        Stage.Text = stage;
         Detail.Text = string.Empty;
         Meter.IsVisible = false;
         Note.IsVisible = false;
 
         if (!worked)
         {
-            Failure.Title = $"The script stopped with code {exitCode}.";
+            Failure.Title = failure;
             Failure.IsVisible = true;
         }
 

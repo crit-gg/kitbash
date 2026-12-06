@@ -58,6 +58,10 @@ public partial class LauncherWindow : ChromelessWindow
 
                 model.RunningScript ??= (subject, work) => ToolRunDialog.RunAsync(this, subject, work);
 
+                model.Building ??= (tool, icon, work) => new ToolBuildSplash(this, tool, icon).RunAsync(work);
+
+                model.ShowingBuildOutput ??= (tool, outcome) => _ = ToolRunDialog.ShowBuildOutputAsync(this, tool, outcome);
+
                 model.RevealTool ??= RevealTool;
 
                 model.OpenIn.PropertyChanged += OnOpenInChanged;

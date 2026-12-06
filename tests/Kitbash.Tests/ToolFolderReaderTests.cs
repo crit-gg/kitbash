@@ -28,7 +28,40 @@ public sealed class ToolFolderReaderTests : IDisposable
         Assert.Equal("0.0.0-dev", tool.Version.ToString());
         Assert.True(tool.IsLinked);
         Assert.Equal("dotnet", tool.Executable);
-        Assert.Equal(["run", "--project", project, "--"], tool.Arguments);
+        Assert.Equal(["run", "--no-build", "--project", project, "--"], tool.Arguments);
+
+        var build = Assert.IsType<ToolCommand>(tool.Build);
+
+        Assert.Equal("dotnet", build.Program);
+        Assert.Equal(["build", project], build.Arguments);
+    }
+
+    [Fact]
+    public void ADevelopmentFileMayNameABuild()
+    {
+        Write("build.sh", string.Empty);
+        Development("""{ "id": "sprites", "build": ["build.sh", "--release"], "command": ["dotnet"] }""");
+
+        var build = Assert.IsType<ToolCommand>(_reader.Read(_root).Build);
+
+        Assert.Equal(Path.Combine(_root, "build.sh"), build.Program);
+        Assert.Equal(["--release"], build.Arguments);
+    }
+
+    [Fact]
+    public void AManifestInAFolderMayNameABuild()
+    {
+        Write(ToolManifestReader.FileName, Manifest.Replace("\"manifest\": 1,", "\"manifest\": 1, \"build\": [\"make\"],", StringComparison.Ordinal));
+
+        Assert.Equal("make", Assert.IsType<ToolCommand>(_reader.Read(_root).Build).Program);
+    }
+
+    [Fact]
+    public void AFolderNamingNoBuildHasNone()
+    {
+        Development("""{ "id": "sprites", "command": ["dotnet"] }""");
+
+        Assert.Null(_reader.Read(_root).Build);
     }
 
     /// <summary>The source goes in front of the name, which is how a workspace marks its own.</summary>

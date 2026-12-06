@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Kitbash.Core.Git;
@@ -61,6 +62,8 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
     private readonly IProvidedTools _provided;
     private readonly IToolStarter _starter;
     private readonly IToolScriptRunner _scripts;
+    private readonly IToolBuilder _builder;
+    private readonly HashSet<ToolId> _building = [];
     private readonly IToolInputMemory _memory;
     private readonly IToolCatalogue _tools;
     private readonly IToolInstaller _installer;
@@ -128,6 +131,7 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
         IProvidedTools provided,
         IToolStarter starter,
         IToolScriptRunner scripts,
+        IToolBuilder builder,
         IToolInputMemory memory,
         IToolCatalogue tools,
         IToolInstaller installer,
@@ -169,6 +173,7 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
         ArgumentNullException.ThrowIfNull(provided);
         ArgumentNullException.ThrowIfNull(starter);
         ArgumentNullException.ThrowIfNull(scripts);
+        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(installer);
@@ -228,6 +233,7 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
         _provided = provided;
         _starter = starter;
         _scripts = scripts;
+        _builder = builder;
         _memory = memory;
         _tools = tools;
         _installer = installer;
@@ -678,6 +684,15 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
     public Func<string, Func<IProgress<ToolProgressStep>, CancellationToken, Task<ToolRunOutcome>>, Task<ToolRunOutcome?>>? RunningScript { get; set; }
 
     /// <summary>
+    /// Shows a splash while a tool builds. Set by the window. Null comes back when the
+    /// person closed the splash, which has already stopped the build.
+    /// </summary>
+    public Func<InstalledTool, Bitmap?, Func<CancellationToken, Task<ToolBuildOutcome>>, Task<ToolBuildOutcome?>>? Building { get; set; }
+
+    /// <summary>Shows what a failed build wrote. Set by the window too.</summary>
+    public Action<InstalledTool, ToolBuildOutcome>? ShowingBuildOutput { get; set; }
+
+    /// <summary>
     /// Opens a tool. It outlives the launcher, so a person can close this window and keep
     /// working, and a tool that will not start says so as a toast rather than in place.
     /// A script tool is run and watched instead, so that one does not outlive anything.
@@ -692,6 +707,11 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
     public async Task LaunchToolAsync(InstalledTool tool, string? workspaceRoot)
     {
         ArgumentNullException.ThrowIfNull(tool);
+
+        if (tool.Build is not null && !await BuildAsync(tool).ConfigureAwait(true))
+        {
+            return;
+        }
 
         if (tool.Manifest.IsScript)
         {
@@ -716,6 +736,62 @@ public partial class LauncherViewModel : ViewModelBase, IDisposable
                 Title = $"{tool.Name} could not start",
                 Body = exception.Message,
             });
+        }
+    }
+
+    /// <summary>
+    /// Builds a tool under its splash. A second launch while one builds is dropped, since
+    /// two builds of one folder fight over the same output.
+    /// </summary>
+    /// <returns>True when the build worked and the tool can start.</returns>
+    private async Task<bool> BuildAsync(InstalledTool tool)
+    {
+        if (Building is not { } show || !_building.Add(tool.Id))
+        {
+            return false;
+        }
+
+        try
+        {
+            var icon = await _images.ForAsync(tool).ConfigureAwait(true);
+
+            Task<ToolBuildOutcome> Work(CancellationToken cancellation) =>
+                Task.Run(() => _builder.BuildAsync(tool, cancellation), cancellation);
+
+            if (await show(tool, icon, Work).ConfigureAwait(true) is not { } outcome)
+            {
+                return false;
+            }
+
+            if (outcome.Worked)
+            {
+                return true;
+            }
+
+            _toasts.Post(new ToastRequest
+            {
+                Tier = ToastTier.Error,
+                Title = $"{tool.Name} did not build",
+                Body = $"The build stopped with code {outcome.ExitCode}.",
+                Actions = [new ToastAction("Show output", () => ShowingBuildOutput?.Invoke(tool, outcome))],
+            });
+
+            return false;
+        }
+        catch (ProcessStartException exception)
+        {
+            _toasts.Post(new ToastRequest
+            {
+                Tier = ToastTier.Error,
+                Title = $"{tool.Name} could not build",
+                Body = exception.Message,
+            });
+
+            return false;
+        }
+        finally
+        {
+            _building.Remove(tool.Id);
         }
     }
 

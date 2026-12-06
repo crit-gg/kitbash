@@ -202,6 +202,25 @@ public sealed class ToolManifestScriptTests
         Assert.Equal(AfterLaunchAction.DoNothing, manifest.AfterLaunch);
     }
 
+    /// <summary>A published tool ships built, so a manifest from a repository may not name a build.</summary>
+    [Fact]
+    public void ADownloadedManifestNamingABuildIsRefused()
+    {
+        var refusal = Assert.Throws<ToolManifestException>(() => _reader.Read(Manifest(1, """
+        "build": [ "make" ],
+        """)));
+
+        Assert.Contains("build", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABlankWordInABuildIsRefused()
+    {
+        Assert.Throws<ToolManifestException>(() => _reader.ReadDevelopment(
+            """{ "id": "sprites", "build": [ "make", " " ], "command": [ "dotnet" ] }""",
+            "Sprites"));
+    }
+
     private static string Manifest(int format, string body) =>
         $$"""
         {

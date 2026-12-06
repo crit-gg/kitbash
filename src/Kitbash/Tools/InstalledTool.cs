@@ -26,6 +26,9 @@ public sealed record InstalledTool(
 
     public string Summary => Manifest.Summary;
 
+    /// <summary>What builds the tool before <see cref="Command"/> runs, or null when nothing has to.</summary>
+    public ToolCommand? Build { get; init; }
+
     /// <summary>The program that gets run, wherever the payload put it.</summary>
     public string Executable => Command.Program;
 
