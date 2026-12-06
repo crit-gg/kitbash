@@ -4,6 +4,14 @@
        per OS. These follow the runtime being built for, never the machine doing the build,
        since release.sh publishes both from one machine. An empty identifier is a plain
        build and takes all of them. -->
+  <!-- Published to nuget.crit.gg by the release workflow, so a tool outside this
+       repository takes the same build the launcher ships. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>What a Kitbash tool and the launcher share: IO, settings, workspaces, git and Godot.</Description>
+    <RepositoryUrl>https://github.com/crit-gg/kitbash</RepositoryUrl>
+  </PropertyGroup>
+
   <PropertyGroup>
     <!-- X11WindowShadow chains the error handler that was already installed, and a raw
          function pointer is the only way to call one that is somebody else's delegate. -->

@@ -228,15 +228,59 @@ jobs:
             --channel osx --outputDir "$RUNNER_TEMP/feed" \
             --keepMaxReleases 5
 
+  # The two libraries, at the launcher's version, so a tool outside this repository takes
+  # the build the launcher ships. Packed with no runtime identifier, so Core carries the
+  # secret store for every OS.
+  publish_packages:
+    name: Publish The Library Packages
+    needs: [version]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check the feed key is there
+        env:
+          CRIT_NUGET_API_KEY: ${{ secrets.CRIT_NUGET_API_KEY }}
+        run: |
+          if [ -z "$CRIT_NUGET_API_KEY" ]; then
+            echo "CRIT_NUGET_API_KEY is empty, so nothing can be pushed to nuget.crit.gg." >&2
+            exit 1
+          fi
+
+      - name: Pack
+        env:
+          KITBASH_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          for project in Kitbash.Core Kitbash.Ui; do
+            dotnet pack "src/$project/$project.csproj" \
+              --configuration Release \
+              --output "$RUNNER_TEMP/packages" \
+              -p:Version="$KITBASH_VERSION"
+          done
+
+      # A rerun of the same version finds both already there, which is not a failure.
+      - name: Push to nuget.crit.gg
+        env:
+          CRIT_NUGET_API_KEY: ${{ secrets.CRIT_NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "$RUNNER_TEMP/packages/*.nupkg" \
+            --api-key "$CRIT_NUGET_API_KEY" \
+            --source https://nuget.crit.gg/v3/index.json \
+            --skip-duplicate
+
   # The tag is the baseline the next version counts from, so it is written only after a
   # release really published. It is a tag and nothing else. No commit lands on the branch.
   #
-  # All three publish jobs, so a half published release writes no tag. The next push then
+  # Every publish job, so a half published release writes no tag. The next push then
   # works out the same version again and republishes, which the upload survives: it merges
   # the local entries over the remote ones and overwrites.
   create_tag:
     name: Create Tag
-    needs: [version, publish_linux, publish_win, publish_osx]
+    needs: [version, publish_linux, publish_win, publish_osx, publish_packages]
     runs-on: ubuntu-latest
     permissions:
       contents: write

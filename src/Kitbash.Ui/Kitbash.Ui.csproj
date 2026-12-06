@@ -1,5 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Published to nuget.crit.gg by the release workflow, so a tool outside this
+       repository takes the same build the launcher ships. -->
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>The Kitbash look for Avalonia: tokens, type, control themes, icons and the window shell.</Description>
+    <RepositoryUrl>https://github.com/crit-gg/kitbash</RepositoryUrl>
+  </PropertyGroup>
+
   <PropertyGroup>
     <!-- The Vulkan interop under ui:GpuSurface. Every structure Vulkan is handed is a
          pointer to a stack local, so the whole of Gpu/ is unsafe. -->

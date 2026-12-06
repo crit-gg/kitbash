@@ -224,6 +224,15 @@ three, so a half published release writes no tag, and the next push works the sa
 again and republishes, which the upload survives since it merges local entries over remote
 ones and overwrites.
 
+**A fourth job publishes the two libraries.** `publish_packages` packs `Kitbash.Core` and
+`Kitbash.Ui` at the launcher's version and pushes them to `nuget.crit.gg` with
+`CRIT_NUGET_API_KEY`, the secret SlopNet pushes with. A tool outside this repository takes
+them by `PackageReference`, so it runs the build the launcher ships. They are packed with no
+runtime identifier, so Core carries the secret store for every OS. `--skip-duplicate` makes a
+rerun of one version harmless, and `create_tag` waits for this job too. **No license is
+declared on either package**, since `Kitbash.Ui` carries icon path data the MIT license does
+not cover. `THIRD-PARTY-NOTICES.md` has it.
+
 **`win-runner-x64` is a GitHub hosted runner with a custom label**, not a self hosted one, so
 it is the standard Windows image on a fresh machine each run and nothing persists between
 jobs.
