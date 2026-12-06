@@ -1,4 +1,5 @@
 using Kitbash.Core.IO;
+using Kitbash.Settings;
 using Kitbash.Tools;
 
 namespace Kitbash.Tests;
@@ -162,6 +163,43 @@ public sealed class ToolManifestScriptTests
         Assert.True(
             _reader.ReadDevelopment("""{ "id": "sprites", "command": [ "dotnet" ] }""", "Sprites")
                 .TakesWorkspace);
+    }
+
+    [Fact]
+    public void AManifestSayingNothingAsksNothingAfterLaunch()
+    {
+        Assert.Null(_reader.Read(Manifest(1, string.Empty)).AfterLaunch);
+    }
+
+    [Theory]
+    [InlineData("nothing", AfterLaunchAction.DoNothing)]
+    [InlineData("minimize", AfterLaunchAction.Minimize)]
+    [InlineData("Close", AfterLaunchAction.Close)]
+    public void AManifestCanAskForAnAfterLaunchAction(string word, AfterLaunchAction expected)
+    {
+        Assert.Equal(expected, _reader.Read(Manifest(1, $$"""
+        "afterLaunch": "{{word}}",
+        """)).AfterLaunch);
+    }
+
+    [Fact]
+    public void AnAfterLaunchActionOutsideTheSetIsRefused()
+    {
+        Assert.Throws<ToolManifestException>(() => _reader.Read(Manifest(1, """
+        "afterLaunch": "hide",
+        """)));
+    }
+
+    [Fact]
+    public void TheLooseFormCanAskForAnAfterLaunchActionToo()
+    {
+        var manifest = _reader.ReadDevelopment(
+            """
+            { "id": "sprites", "afterLaunch": "nothing", "command": [ "dotnet", "run" ] }
+            """,
+            "Sprites");
+
+        Assert.Equal(AfterLaunchAction.DoNothing, manifest.AfterLaunch);
     }
 
     private static string Manifest(int format, string body) =>

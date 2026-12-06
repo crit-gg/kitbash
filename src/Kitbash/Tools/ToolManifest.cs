@@ -1,3 +1,5 @@
+using Kitbash.Settings;
+
 namespace Kitbash.Tools;
 
 /// <summary>
@@ -50,6 +52,12 @@ public sealed record ToolManifest(
     /// of what it opens, and then no workspace argument is handed to it at all.
     /// </summary>
     public bool TakesWorkspace { get; init; } = true;
+
+    /// <summary>
+    /// What the tool asks the launcher to do once it starts, or null when it asks nothing.
+    /// A person's answer for this one tool still wins. A script ignores it.
+    /// </summary>
+    public AfterLaunchAction? AfterLaunch { get; init; }
 
     /// <summary>The launcher waits for it and reports on it rather than letting it go.</summary>
     public bool IsScript => Kind == ToolKind.Script;

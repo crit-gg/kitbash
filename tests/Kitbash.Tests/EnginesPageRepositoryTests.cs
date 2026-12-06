@@ -398,7 +398,7 @@ public sealed class EnginesPageRepositoryTests
 
         public AfterLaunchAction AfterTool => AfterLaunchAction.DoNothing;
 
-        public AfterLaunchAction ForTool(ToolId id) => AfterLaunchAction.DoNothing;
+        public AfterLaunchAction ForTool(ToolId id, AfterLaunchAction? asked = null) => AfterLaunchAction.DoNothing;
     }
 
     private sealed class FakeActions : IAfterLaunchActions

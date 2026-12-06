@@ -144,6 +144,24 @@ public sealed class AfterLaunchSettingsTests : IDisposable
         Assert.Equal(AfterLaunchAction.Minimize, _reader.ForTool(Id("hoard")));
     }
 
+    /// <summary>What a tool asks for beats the default.</summary>
+    [Fact]
+    public void WhatAToolAsksForBeatsTheDefault()
+    {
+        Write(_schema.AfterTool.Key, AfterLaunchAction.Minimize);
+
+        Assert.Equal(AfterLaunchAction.DoNothing, _reader.ForTool(Id("splice"), AfterLaunchAction.DoNothing));
+    }
+
+    /// <summary>A person's row for that tool beats what the tool asks for.</summary>
+    [Fact]
+    public void AToolsOwnRowBeatsWhatItAsksFor()
+    {
+        _overrides.Write([new AfterLaunchOverride(Id("splice"), AfterLaunchAction.Close)]);
+
+        Assert.Equal(AfterLaunchAction.Close, _reader.ForTool(Id("splice"), AfterLaunchAction.DoNothing));
+    }
+
     /// <summary>The list is written as blocks, with the action spelled out the same way.</summary>
     [Fact]
     public void TheListIsWrittenAsTables()

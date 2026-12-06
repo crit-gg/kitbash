@@ -40,8 +40,8 @@ public sealed class AfterLaunchSettingsSchema
         AfterTool = Action(
             "launcher.after.tool",
             "When starting a tool",
-            "What Kitbash does once a tool has started, for every tool that says nothing "
-            + "of its own.");
+            "What Kitbash does once a tool has started, unless the tool asks for "
+            + "something else.");
 
         AfterExternalTool = Action(
             "launcher.after.externalTool",
@@ -52,7 +52,7 @@ public sealed class AfterLaunchSettingsSchema
         ToolsThatDiffer = new SettingsEditorRow
         {
             Name = "Tools",
-            Description = "Every tool installed here. Default follows the setting above.",
+            Description = "Every tool installed here. Default follows the tool, then the setting above.",
             Layout = SettingsRowLayout.Below,
             Editor = _ => tools,
         };

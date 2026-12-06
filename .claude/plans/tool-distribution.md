@@ -213,6 +213,13 @@ guessed at, because the two would then have to be reconciled at every later comp
 `workspace` is optional and defaults to true. False means the tool is never handed
 `--workspace`, whichever workspace is open.
 
+`afterLaunch` is optional and is one of `nothing`, `minimize` or `close`. It is what the
+tool asks the launcher to do with itself once the tool has started. A person's own answer
+for that tool in `launcher.after.tools` beats it, and it beats the global
+`launcher.after.tool`. Absent means the tool asks nothing. Any other word is refused. It
+needs no format number, since a launcher that ignores it only falls back to the person's
+setting. A script ignores it, because the launcher waits for a script.
+
 `icon` is optional. Without one the card draws the letter mark.
 
 **It is built.** `IToolIcons` is the whole of it. The name is a plain file name beside the
@@ -584,7 +591,7 @@ needs no quoting and no quoting is honoured.
 | `id` | the folder name, lower cased, with anything an id cannot hold turned into a dash |
 | `name` | the folder name as it is written |
 | `version` | `0.0.0-dev`, which is what the card then shows |
-| `kind`, `inputs`, `icon`, `summary`, `category`, `workspace` | the same as a manifest, and with no format to declare |
+| `kind`, `inputs`, `icon`, `summary`, `category`, `workspace`, `afterLaunch` | the same as a manifest, and with no format to declare |
 | `command` | `payloads` is read instead, and a file naming neither is refused |
 
 **The loose form carries no format number.** It never leaves this machine, so there is no

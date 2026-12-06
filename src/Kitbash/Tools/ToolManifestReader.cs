@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kitbash.Core.IO;
+using Kitbash.Settings;
 
 namespace Kitbash.Tools;
 
@@ -29,6 +30,11 @@ public sealed class ToolManifestReader : IToolManifestReader
     /// <summary>What a manifest writes for each kind.</summary>
     private const string AppWord = "app";
     private const string ScriptWord = "script";
+
+    /// <summary>What a manifest writes for each thing the launcher can do once the tool starts.</summary>
+    private const string NothingWord = "nothing";
+    private const string MinimizeWord = "minimize";
+    private const string CloseWord = "close";
 
     /// <summary>What an icon may be, since the launcher has to decode it to draw a card.</summary>
     private static readonly string[] IconKinds = [".png", ".jpg", ".jpeg", ".webp"];
@@ -185,6 +191,7 @@ public sealed class ToolManifestReader : IToolManifestReader
             Inputs = Inputs(document),
             Command = command,
             TakesWorkspace = document.Workspace ?? true,
+            AfterLaunch = AfterLaunch(document.AfterLaunch),
         };
     }
 
@@ -235,6 +242,7 @@ public sealed class ToolManifestReader : IToolManifestReader
             Command = command,
             IsDevelopment = true,
             TakesWorkspace = document.Workspace ?? true,
+            AfterLaunch = AfterLaunch(document.AfterLaunch),
         };
     }
 
@@ -351,6 +359,26 @@ public sealed class ToolManifestReader : IToolManifestReader
         }
 
         return kind == ScriptWord ? ToolKind.Script : ToolKind.App;
+    }
+
+    // No format number guards it, since a launcher that ignores the field only leaves
+    // itself where the person's own setting puts it.
+    private static AfterLaunchAction? AfterLaunch(string? value)
+    {
+        if (Blank(value))
+        {
+            return null;
+        }
+
+        return value!.Trim().ToLowerInvariant() switch
+        {
+            NothingWord => AfterLaunchAction.DoNothing,
+            MinimizeWord => AfterLaunchAction.Minimize,
+            CloseWord => AfterLaunchAction.Close,
+            _ => throw new ToolManifestException(
+                $"'{value}' is not something Kitbash can do after a launch. "
+                + $"Use {NothingWord}, {MinimizeWord} or {CloseWord}."),
+        };
     }
 
     private static IReadOnlyList<ToolInput> Inputs(Document document)
@@ -579,6 +607,8 @@ public sealed class ToolManifestReader : IToolManifestReader
         public bool? Workspace { get; init; }
 
         public string? Kind { get; init; }
+
+        public string? AfterLaunch { get; init; }
 
         public IReadOnlyList<PayloadDocument>? Payloads { get; init; }
 

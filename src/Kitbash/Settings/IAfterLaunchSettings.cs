@@ -20,9 +20,10 @@ public interface IAfterLaunchSettings
     /// <summary>Once a tool from the Open in menu is running.</summary>
     AfterLaunchAction AfterExternalTool { get; }
 
-    /// <summary>Once a Kitbash tool is running, for every tool that says nothing itself.</summary>
+    /// <summary>Once a Kitbash tool is running, when neither the person nor the tool has said otherwise.</summary>
     AfterLaunchAction AfterTool { get; }
 
-    /// <summary>This tool's own answer, and <see cref="AfterTool"/> when it has none.</summary>
-    AfterLaunchAction ForTool(ToolId id);
+    /// <summary>The person's answer for this tool, then what the tool asks for, then <see cref="AfterTool"/>.</summary>
+    /// <param name="asked">What the tool's manifest asks for, or null when it asks nothing.</param>
+    AfterLaunchAction ForTool(ToolId id, AfterLaunchAction? asked = null);
 }

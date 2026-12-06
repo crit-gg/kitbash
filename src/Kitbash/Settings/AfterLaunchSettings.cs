@@ -35,8 +35,8 @@ public sealed class AfterLaunchSettings : IAfterLaunchSettings
     public AfterLaunchAction AfterTool => _schema.AfterTool.Read(_settings.Global);
 
     // The list is read first, since it rereads the file and the default is read from it.
-    public AfterLaunchAction ForTool(ToolId id) =>
+    public AfterLaunchAction ForTool(ToolId id, AfterLaunchAction? asked = null) =>
         _overrides.Read().FirstOrDefault(chosen => chosen.Id == id) is { } own
             ? own.Action
-            : AfterTool;
+            : asked ?? AfterTool;
 }

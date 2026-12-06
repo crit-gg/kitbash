@@ -291,7 +291,7 @@ public sealed class OpenInRowTests
 
         public AfterLaunchAction AfterTool => AfterLaunchAction.DoNothing;
 
-        public AfterLaunchAction ForTool(ToolId id) => AfterLaunchAction.DoNothing;
+        public AfterLaunchAction ForTool(ToolId id, AfterLaunchAction? asked = null) => AfterLaunchAction.DoNothing;
     }
 
     private sealed class FakeAfterLaunchActions : IAfterLaunchActions
