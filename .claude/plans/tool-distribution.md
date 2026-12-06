@@ -589,8 +589,14 @@ needs no quoting and no quoting is honoured.
 
 **The loose form carries no format number.** It never leaves this machine, so there is no
 older launcher to keep out of it, and it is read as the newest format the launcher knows.
-That is also why `command` is refused in a published manifest: it runs a program a payload
+That is also why `command` is refused in a downloaded manifest: it runs a program a payload
 does not carry, and a repository has no business naming one.
+
+**A `kitbash-tool.json` in a folder on this machine may name a command too**, read through
+`IToolManifestReader.ReadLocalFrom`. That is a workspace's own tool or one installed from a
+folder, and neither was downloaded. With a command it needs no payload, and it is a finished
+tool rather than one in development, so it carries its own version and no mark. A workspace
+tool that is meant to be used rather than worked on takes this form.
 
 **The program is a file or a name on PATH.** One holding a separator, and one a file in the
 folder is named after, is that file, resolved against the folder. Anything else is handed

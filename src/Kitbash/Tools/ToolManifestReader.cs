@@ -65,6 +65,13 @@ public sealed class ToolManifestReader : IToolManifestReader
         return Read(Text(directory, FileName));
     }
 
+    public ToolManifest ReadLocalFrom(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+
+        return Check(Parse(Text(directory, FileName)), local: true);
+    }
+
     public ToolManifest ReadDevelopment(string json, string folderName)
     {
         ArgumentNullException.ThrowIfNull(json);
@@ -119,7 +126,8 @@ public sealed class ToolManifestReader : IToolManifestReader
         return document ?? throw new ToolManifestException("The manifest is empty.");
     }
 
-    private ToolManifest Check(Document document)
+    /// <param name="local">The file is in a folder on this machine, so it may run a command rather than a payload.</param>
+    private ToolManifest Check(Document document, bool local = false)
     {
         if (document.Manifest < 1)
         {
@@ -133,11 +141,11 @@ public sealed class ToolManifestReader : IToolManifestReader
                 + $"reads up to {NewestFormat}. Update Kitbash to install this tool.");
         }
 
-        if (document.Command is { Count: > 0 })
+        if (document.Command is { Count: > 0 } && !local)
         {
             throw new ToolManifestException(
-                $"A command is named in {DevelopmentFileName} alone, since a published tool "
-                + "runs the payload it ships.");
+                "A command is named only by a tool in a folder on this machine, since a published "
+                + "tool runs the payload it ships.");
         }
 
         var id = Identifier(document.Id);
@@ -153,10 +161,13 @@ public sealed class ToolManifestReader : IToolManifestReader
         }
 
         List<ToolPayload> payloads = [.. (document.Payloads ?? []).Select(Payload)];
+        var command = local ? Command(document) : [];
 
-        if (payloads.Count == 0)
+        if (payloads.Count == 0 && command.Count == 0)
         {
-            throw new ToolManifestException("The manifest offers no payload for any platform.");
+            throw new ToolManifestException(local
+                ? "The manifest names neither a command to run nor a payload."
+                : "The manifest offers no payload for any platform.");
         }
 
         return new ToolManifest(
@@ -172,6 +183,7 @@ public sealed class ToolManifestReader : IToolManifestReader
             Kind(document))
         {
             Inputs = Inputs(document),
+            Command = command,
             TakesWorkspace = document.Workspace ?? true,
         };
     }

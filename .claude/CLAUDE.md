@@ -146,6 +146,10 @@ Core exposes registration methods rather than a container of its own:
 They use `TryAdd`, so calling several is safe and a caller can substitute any service
 by registering its own first.
 
+**Both libraries are published to `nuget.crit.gg`** at the launcher's version by the release
+workflow, so a tool in another repository takes them by `PackageReference`. The
+`kitbash-updates` skill has the job.
+
 `Kitbash.Ui` takes `Microsoft.Extensions.DependencyInjection.Abstractions` for that, so
 the library asks for the contract and the application still picks the container.
 `Kitbash.Core` already takes the same package. It also takes `CommunityToolkit.Mvvm`,
@@ -625,8 +629,9 @@ runs from the folder it was built in and a rebuild needs no reinstall. Removing 
 forgets the path and deletes nothing. **A tool being worked on declares almost nothing**:
 `kitbash-tool.dev.json` names a command line such as `dotnet run` and takes the id, the name
 and the version from the folder, and a folder holding one `.csproj` and no declaration at
-all is read as that project. A command is refused in a published manifest, since it runs a
-program a payload does not carry. **A tool in development is marked on its card**, the atom
+all is read as that project. A command is refused in a downloaded manifest, since it runs a
+program a payload does not carry, and allowed in a `kitbash-tool.json` sitting in a folder on
+this machine, which is not marked as in development. **A tool in development is marked on its card**, the atom
 in the warning tint, since it runs from a folder rather than from anything installed. **A
 workspace can carry its own tools** in `.kitbash/tools/`, one folder each in any of those
 same forms, under a `workspace.` id. They are installed in that workspace alone with nothing

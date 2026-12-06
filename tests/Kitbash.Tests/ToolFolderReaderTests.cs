@@ -178,12 +178,38 @@ public sealed class ToolFolderReaderTests : IDisposable
         Assert.Empty(tool.Arguments);
     }
 
-    /// <summary>The one thing the loose form may say that a published manifest may not.</summary>
+    /// <summary>
+    /// A manifest in a folder on this machine may run a command, since nothing there was
+    /// downloaded. It is not a tool in development, so it carries its own version.
+    /// </summary>
     [Fact]
-    public void APublishedManifestNamingACommandIsRefused()
+    public void AManifestInAFolderMayRunACommand()
     {
         Write(
             ToolManifestReader.FileName,
+            """
+            {
+              "manifest": 2,
+              "id": "launcher",
+              "name": "Launcher",
+              "version": "1.2.0",
+              "command": ["dotnet", "run", "--project", "Launcher.csproj", "--"]
+            }
+            """);
+
+        var tool = _reader.Read(_root);
+
+        Assert.Equal("dotnet", tool.Executable);
+        Assert.Equal(["run", "--project", "Launcher.csproj", "--"], tool.Arguments);
+        Assert.Equal("1.2.0", tool.Version.ToString());
+        Assert.False(tool.Manifest.IsDevelopment);
+    }
+
+    /// <summary>A published manifest still runs the payload it ships and nothing else.</summary>
+    [Fact]
+    public void ADownloadedManifestNamingACommandIsRefused()
+    {
+        var refusal = Assert.Throws<ToolManifestException>(() => new ToolManifestReader(new FileSystem()).Read(
             """
             {
               "manifest": 2,
@@ -193,11 +219,9 @@ public sealed class ToolFolderReaderTests : IDisposable
               "command": ["dotnet", "run"],
               "payloads": [ { "runtime": "any", "executable": "run.sh" } ]
             }
-            """);
+            """));
 
-        var refusal = Assert.Throws<ToolManifestException>(() => _reader.Read(_root));
-
-        Assert.Contains(ToolManifestReader.DevelopmentFileName, refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("payload it ships", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]

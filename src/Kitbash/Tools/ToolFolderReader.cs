@@ -57,7 +57,7 @@ public sealed class ToolFolderReader : IToolFolderReader
         }
 
         return _files.FileExists(Path.Combine(directory, ToolManifestReader.FileName))
-            ? _manifests.ReadFrom(directory)
+            ? _manifests.ReadLocalFrom(directory)
             : null;
     }
 
