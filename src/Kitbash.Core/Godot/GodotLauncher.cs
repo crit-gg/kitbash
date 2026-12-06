@@ -105,6 +105,23 @@ internal sealed class GodotLauncher : IGodotLauncher
         Start(engine, project, mode);
     }
 
+    public async Task PrepareAsync(
+        InstalledEngine engine,
+        GodotProject project,
+        bool skipBuild,
+        IProgress<GodotLaunchStep> progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(progress);
+
+        progress.Report(new GodotLaunchStep(GodotLaunchStage.Checking));
+
+        await RebuildAsync(engine, project, GodotLaunchMode.Play, skipBuild, progress, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public void StartEditor(InstalledEngine engine, GodotProject project)
     {
         ArgumentNullException.ThrowIfNull(engine);

@@ -260,6 +260,19 @@ Otherwise `GodotLaunchMode` is read by the last step and nothing else. A project
 will not build will not run either, and one that was never imported has no resources to
 run with, so editing and playing do the same work up to that point.
 
+**`PrepareAsync` is the first two steps and no third.** For a tool that starts the project
+its own way, such as several copies with arguments of their own. It honors `godot.build`
+the same as opening does.
+
+**`IGodotUserFolder` moves where a running game keeps `user://`**, so two copies of one game
+do not share settings and saves. It is an environment variable per OS, read in the 4.7.1
+source: `XDG_DATA_HOME` on Linux through `OS_LinuxBSD::get_data_path`, `APPDATA` on Windows
+through `OS_Windows::get_config_path`. **macOS has no answer**, since Godot builds the path
+from `HOME` alone and moving that moves everything else the process reads from home, so
+`CanMove` is false there. A project with `use_custom_user_dir` puts its own folder inside the
+one given. Measured on Linux against the real 4.7.1 editor. **The Windows half has not been
+run.**
+
 ### Getting out of the way after it
 
 **The launcher can get out of the way once Godot is running, and it does not unless it

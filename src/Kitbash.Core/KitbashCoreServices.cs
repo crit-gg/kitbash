@@ -255,8 +255,39 @@ public static class KitbashCoreServices
         services.TryAddSingleton<IGodotImports, GodotImports>();
         services.TryAddSingleton<IEngineRequirementReader, EngineRequirementReader>();
         services.TryAddSingleton<IEngineResolver, EngineResolver>();
+        services.AddGodotUserFolder();
 
         return services;
+    }
+
+    /// <summary>
+    /// Where a running game keeps its user folder is the other part of Godot that differs per
+    /// OS, and this is the other place here that tests for one.
+    /// </summary>
+    private static IServiceCollection AddGodotUserFolder(this IServiceCollection services)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            services.TryAddSingleton<IGodotUserFolder, WindowsGodotUserFolder>();
+
+            return services;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            services.TryAddSingleton<IGodotUserFolder, LinuxGodotUserFolder>();
+
+            return services;
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            services.TryAddSingleton<IGodotUserFolder, MacGodotUserFolder>();
+
+            return services;
+        }
+
+        throw new PlatformNotSupportedException(Unsupported);
     }
 
     /// <summary>

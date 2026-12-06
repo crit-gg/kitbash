@@ -20,6 +20,19 @@ public interface IGodotLauncher
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Builds the project's C# if it needs it and imports its assets if they are not there,
+    /// then starts nothing. For a caller that starts the project its own way afterwards.
+    /// </summary>
+    /// <param name="skipBuild">True keeps whatever assemblies the last build left.</param>
+    /// <exception cref="GodotLaunchException">A step failed. It says which.</exception>
+    Task PrepareAsync(
+        InstalledEngine engine,
+        GodotProject project,
+        bool skipBuild,
+        IProgress<GodotLaunchStep> progress,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Starts the editor on a project detached, with no build and no import first.
     /// </summary>
     /// <exception cref="GodotLaunchException">The editor would not start.</exception>

@@ -118,6 +118,22 @@ public sealed class GodotLauncherTests : IDisposable
         Assert.Contains(_processes.Asked, request => request.Arguments.Contains("--import"));
     }
 
+    /// <summary>
+    /// Preparing builds the way opening does and starts nothing, since the caller starts the
+    /// project its own way. Starting would reach Run, which throws here.
+    /// </summary>
+    [Fact]
+    public async Task PreparingBuildsAndStartsNothing()
+    {
+        Build("dotnet");
+        File.WriteAllText(Path.Combine(Project.Directory, "Game.csproj"), "<Project />");
+
+        await Launcher.PrepareAsync(
+            Engine(), Project, skipBuild: false, new Progress<GodotLaunchStep>(), CancellationToken.None);
+
+        Assert.Equal("build", Assert.Single(_processes.Asked).Arguments[0]);
+    }
+
     [Fact]
     public void AProjectWithCSharpBuilds()
     {
