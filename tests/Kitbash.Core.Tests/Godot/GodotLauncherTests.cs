@@ -20,6 +20,7 @@ public sealed class GodotLauncherTests : IDisposable
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "kitbash-launcher-" + Guid.NewGuid().ToString("n"));
     private readonly ScriptedProcesses _processes = new();
+    private readonly RecordingCompiler _compiler = new();
     private readonly ServiceProvider _provider;
 
     public GodotLauncherTests()
@@ -31,6 +32,7 @@ public sealed class GodotLauncherTests : IDisposable
         var services = new ServiceCollection();
         services.TryAddSingleton<IUserDirectories>(new TestDirectories(_root));
         services.TryAddSingleton<IProcessRunner>(_processes);
+        services.TryAddSingleton<ICompilerServer>(_compiler);
 
         _provider = services.AddKitbashEngines().BuildServiceProvider();
     }
@@ -135,6 +137,55 @@ public sealed class GodotLauncherTests : IDisposable
     }
 
     [Fact]
+    public async Task ABuildKeepsTheCompilerWarmForItsOwnFolder()
+    {
+        Build("dotnet", "keepCompilerWarm = true\n");
+        File.WriteAllText(Path.Combine(Project.Directory, "Game.csproj"), "<Project />");
+
+        await Open(Engine());
+
+        Assert.Equal((Project.Directory, TimeSpan.FromHours(4)), Assert.Single(_compiler.Kept));
+    }
+
+    // A time outside the choices falls back to the default.
+    [Theory]
+    [InlineData(30, 30)]
+    [InlineData(5, 240)]
+    [InlineData(600, 240)]
+    public async Task TheCompilerStaysForTheTimePicked(int stored, int minutes)
+    {
+        Build("dotnet", $"keepCompilerWarm = true\ncompilerIdleMinutes = {stored}\n");
+        File.WriteAllText(Path.Combine(Project.Directory, "Game.csproj"), "<Project />");
+
+        await Open(Engine());
+
+        Assert.Equal(TimeSpan.FromMinutes(minutes), Assert.Single(_compiler.Kept).Idle);
+    }
+
+    [Fact]
+    public async Task NothingIsKeptWarmUnlessAsked()
+    {
+        Build("dotnet");
+        File.WriteAllText(Path.Combine(Project.Directory, "Game.csproj"), "<Project />");
+
+        await Open(Engine());
+
+        Assert.Contains(_processes.Asked, request => request.Arguments[0] == "build");
+        Assert.Empty(_compiler.Kept);
+    }
+
+    [Fact]
+    public async Task ASkippedOrFailedBuildKeepsNothingWarm()
+    {
+        Build("editor", "keepCompilerWarm = true\n");
+
+        await Open(Engine(), skipBuild: true);
+        await Assert.ThrowsAsync<GodotLaunchException>(() => Open(Engine()));
+
+        Assert.Empty(_compiler.Kept);
+    }
+
+    [Fact]
     public void AProjectWithCSharpBuilds()
     {
         Assert.True(Launcher.Builds(Engine(), Project));
@@ -152,8 +203,8 @@ public sealed class GodotLauncherTests : IDisposable
         Launcher.OpenAsync(
             engine, Project, GodotLaunchMode.Rebuild, skipBuild, new Progress<GodotLaunchStep>(), CancellationToken.None);
 
-    private void Build(string tool) =>
-        File.WriteAllText(Path.Combine(_root, "config", "kitbash.toml"), $"[godot]\nbuild = \"{tool}\"\n");
+    private void Build(string tool, string more = "") =>
+        File.WriteAllText(Path.Combine(_root, "config", "kitbash.toml"), $"[godot]\nbuild = \"{tool}\"\n{more}");
 
     /// <summary>A log in the shape Godot's build logger writes, naming the project file.</summary>
     private static string Log(string logs, string folder, string projectDirectory)
@@ -227,6 +278,18 @@ public sealed class GodotLauncherTests : IDisposable
             Asked.Add(request);
 
             return Task.FromResult(new ProcessOutput(0, string.Empty, string.Empty));
+        }
+    }
+
+    private sealed class RecordingCompiler : ICompilerServer
+    {
+        public List<(string Directory, TimeSpan Idle)> Kept { get; } = [];
+
+        public Task KeepWarmAsync(string directory, TimeSpan idle, CancellationToken cancellationToken)
+        {
+            Kept.Add((directory, idle));
+
+            return Task.CompletedTask;
         }
     }
 

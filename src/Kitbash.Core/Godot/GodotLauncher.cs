@@ -31,6 +31,7 @@ internal sealed class GodotLauncher : IGodotLauncher
     private readonly IExternalTools _tools;
     private readonly IFileSystem _fileSystem;
     private readonly IGodotBuildLog _buildLog;
+    private readonly ICompilerServer _compiler;
     private readonly TimeProvider _time;
 
     public GodotLauncher(
@@ -41,6 +42,7 @@ internal sealed class GodotLauncher : IGodotLauncher
         IExternalTools tools,
         IFileSystem fileSystem,
         IGodotBuildLog buildLog,
+        ICompilerServer compiler,
         TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(processes);
@@ -50,6 +52,7 @@ internal sealed class GodotLauncher : IGodotLauncher
         ArgumentNullException.ThrowIfNull(tools);
         ArgumentNullException.ThrowIfNull(fileSystem);
         ArgumentNullException.ThrowIfNull(buildLog);
+        ArgumentNullException.ThrowIfNull(compiler);
         ArgumentNullException.ThrowIfNull(time);
 
         _processes = processes;
@@ -59,6 +62,7 @@ internal sealed class GodotLauncher : IGodotLauncher
         _tools = tools;
         _fileSystem = fileSystem;
         _buildLog = buildLog;
+        _compiler = compiler;
         _time = time;
     }
 
@@ -174,6 +178,12 @@ internal sealed class GodotLauncher : IGodotLauncher
         if (!skipBuild && BuildToolFor(engine, project) is { } tool)
         {
             await BuildAsync(tool, engine, project, progress, cancellationToken).ConfigureAwait(false);
+
+            if (_settings.KeepCompilerWarm)
+            {
+                await _compiler.KeepWarmAsync(project.Directory, _settings.CompilerIdleTime, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         cancellationToken.ThrowIfCancellationRequested();

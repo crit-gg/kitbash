@@ -93,8 +93,17 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
 
     public bool CanRestart => NeedsRestart && !IsSaving && (!IsDirty || CanSave);
 
+    /// <summary>
+    /// How a setting's question is put to a person, set by the window. Without one every
+    /// question is answered no, so nothing is turned on unasked.
+    /// </summary>
+    public Func<SettingQuestion, Task<bool>>? Ask { get; set; }
+
     /// <summary>Raised by Save and close once everything staged is written.</summary>
     public event EventHandler? Saved;
+
+    private Task<bool> AskAsync(SettingQuestion question) =>
+        Ask is { } ask ? ask(question) : Task.FromResult(false);
 
     /// <summary>Opens a page, reading its files the first time it is asked for.</summary>
     public async Task OpenAsync(SettingsTreeNode? node)
@@ -107,7 +116,7 @@ public sealed partial class SettingsWindowViewModel : ObservableObject
         if (!_pages.TryGetValue(node.Key, out var model))
         {
             model = new SettingsPageViewModel(
-                page, place, _schema.Scope, _inspector, _writer, _converter, _shortener, OnPageChanged);
+                page, place, _schema.Scope, _inspector, _writer, _converter, _shortener, OnPageChanged, AskAsync);
 
             _pages[node.Key] = model;
             Page = model;

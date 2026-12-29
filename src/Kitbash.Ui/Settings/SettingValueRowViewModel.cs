@@ -18,6 +18,7 @@ public sealed partial class SettingValueRowViewModel : SettingsRowViewModel
     private readonly ISettingDescriptor _descriptor;
     private readonly ISettingsValueConverter _converter;
     private readonly Action _changed;
+    private readonly Func<SettingQuestion, Task<bool>> _ask;
 
     [ObservableProperty]
     private bool _isPageWritable = true;
@@ -48,18 +49,22 @@ public sealed partial class SettingValueRowViewModel : SettingsRowViewModel
     private string? _stagedProblem;
 
     /// <param name="changed">Told whenever this row gains or loses an unsaved change.</param>
+    /// <param name="ask">Answers a setting's own question, true to go ahead.</param>
     public SettingValueRowViewModel(
         ISettingDescriptor descriptor,
         ISettingsValueConverter converter,
-        Action changed)
+        Action changed,
+        Func<SettingQuestion, Task<bool>> ask)
         : base(descriptor)
     {
         ArgumentNullException.ThrowIfNull(converter);
         ArgumentNullException.ThrowIfNull(changed);
+        ArgumentNullException.ThrowIfNull(ask);
 
         _descriptor = descriptor;
         _converter = converter;
         _changed = changed;
+        _ask = ask;
 
         Editor = descriptor.Editor;
         Bound(descriptor, out var minimum, out var maximum);
@@ -248,7 +253,31 @@ public sealed partial class SettingValueRowViewModel : SettingsRowViewModel
             : SettingsEdit.Set(_descriptor.Key, _stagedValue);
     }
 
-    partial void OnBoolValueChanged(bool value) => Stage(value);
+    partial void OnBoolValueChanged(bool value)
+    {
+        if (!_filling && value && _descriptor.TurnOnQuestion is { } question)
+        {
+            _ = TurnOnAsync(question);
+            return;
+        }
+
+        Stage(value);
+    }
+
+    /// <summary>
+    /// Stages nothing until the answer is yes. The page can be read again while the question
+    /// is open, so the toggle is filled from the model either way.
+    /// </summary>
+    private async Task TurnOnAsync(SettingQuestion question)
+    {
+        if (await _ask(question).ConfigureAwait(true))
+        {
+            Stage(true);
+        }
+
+        Fill();
+        Announce();
+    }
 
     partial void OnTextValueChanged(string value) => Stage(value);
 

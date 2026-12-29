@@ -171,6 +171,10 @@ public sealed class NewWorkspaceEngineTests
 
         public GodotBuildTool BuildTool => GodotBuildTool.Auto;
 
+        public bool KeepCompilerWarm => false;
+
+        public TimeSpan CompilerIdleTime => TimeSpan.FromHours(4);
+
         public void SetEngineDirectory(string value) => throw new NotSupportedException();
 
         public void SetDefaultEngine(EngineId? value) => throw new NotSupportedException();

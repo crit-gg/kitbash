@@ -231,6 +231,7 @@ public static class KitbashCoreServices
         services.TryAddSingleton<IEngineUpdater, EngineUpdater>();
         services.AddKitbashExternalTools();
         services.TryAddSingleton<IGodotBuildLog, GodotBuildLog>();
+        services.TryAddSingleton<ICompilerServer, CompilerServer>();
         services.TryAddSingleton<IGodotLauncher, GodotLauncher>();
         services.TryAddSingleton<IEngineCommand, EngineCommand>();
         services.TryAddSingleton<IProjectFileRouter, ProjectFileRouter>();

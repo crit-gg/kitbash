@@ -69,6 +69,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     private readonly ISettingsValueConverter _converter;
     private readonly IPathShortener _shortener;
     private readonly Action _changed;
+    private readonly Func<SettingQuestion, Task<bool>> _ask;
 
     private readonly List<SettingValueRowViewModel> _values = [];
     private readonly List<(SettingsReadoutRow Source, SettingsReadoutRowViewModel Row)> _readouts = [];
@@ -91,7 +92,8 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         ISettingsWriter writer,
         ISettingsValueConverter converter,
         IPathShortener shortener,
-        Action changed)
+        Action changed,
+        Func<SettingQuestion, Task<bool>> ask)
     {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(inspector);
@@ -99,6 +101,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(converter);
         ArgumentNullException.ThrowIfNull(shortener);
         ArgumentNullException.ThrowIfNull(changed);
+        ArgumentNullException.ThrowIfNull(ask);
 
         _page = page;
         _place = place;
@@ -108,6 +111,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         _converter = converter;
         _shortener = shortener;
         _changed = changed;
+        _ask = ask;
 
         Sections = Build(page);
     }
@@ -340,7 +344,7 @@ public sealed partial class SettingsPageViewModel : ObservableObject
                 switch (row)
                 {
                     case ISettingDescriptor descriptor:
-                        var value = new SettingValueRowViewModel(descriptor, _converter, OnRowChanged);
+                        var value = new SettingValueRowViewModel(descriptor, _converter, OnRowChanged, _ask);
                         _values.Add(value);
                         rows.Add(value);
                         break;

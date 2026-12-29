@@ -54,6 +54,21 @@ internal sealed class GodotSettings : IGodotSettings
             _ => Kitbash.Core.Godot.GodotBuildTool.Auto,
         };
 
+    public bool KeepCompilerWarm => _schema.KeepCompilerWarm.Read(_settings.Global);
+
+    public TimeSpan CompilerIdleTime
+    {
+        get
+        {
+            var setting = _schema.CompilerIdleMinutes;
+            var stored = setting.Read(_settings.Global);
+
+            // A hand edited file can hold a time outside the choices, and a read checks no rules.
+            return TimeSpan.FromMinutes(
+                setting.Rules.All(rule => rule.Allows(stored, out _)) ? stored : setting.Default);
+        }
+    }
+
     public void SetEngineDirectory(string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);

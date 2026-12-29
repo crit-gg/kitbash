@@ -306,6 +306,21 @@ what makes it exit, since `--build-solutions` implies `--editor`. dotnet builds 
 solution, or the project file when there is no solution, and no solution at all is not a
 failure.
 
+**A build keeps the C# compiler warm** when `godot.keepCompilerWarm` is on. It is off by
+default and asks before it is turned on. `godot.compilerIdleMinutes` is how long, from 30
+minutes to 4 hours, and 4 hours is the default. `ICompilerServer` is what asks, after a build that worked.
+Roslyn's `VBCSCompiler` exits after ten idle minutes, and MSBuild has no property or
+variable that changes it. A request can, so this runs that SDK's own `csc.dll` with
+`/shared /keepalive:<seconds> /version`, which compiles nothing. Measured on a copy of the real
+game project under SDK 11.0.101: one edit builds in 9 to 11 seconds warm and 25 cold, and a
+cold MSBuild alone costs nothing worth saving. The server held 0.9 to 4 GB.
+
+**The SDK is asked for in the project's folder**, through `--version` and `--list-sdks`, since
+a server belongs to one SDK and a `global.json` can pick another. The request works on SDK 8
+to 11 here on Linux. A failure or five seconds of silence is ignored. Turning the setting off
+or picking a shorter time does not shorten a server already running. The first build after a cold start is still slow.
+**Windows and macOS have not been run.**
+
 **The import is not left to the editor, which is a departure from every launcher read.**
 Godot imports on open by itself, so this is not work being saved. Doing it first means the
 wait happens under a dialog that says what is running and can be cancelled, instead of the

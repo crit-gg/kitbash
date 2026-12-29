@@ -61,6 +61,45 @@ public sealed class GodotSettingsSchema
             ],
         };
 
+        KeepCompilerWarm = new SettingDescriptor<bool>
+        {
+            Key = "godot.keepCompilerWarm",
+            Name = "Keep the C# compiler ready",
+            Description =
+                "Makes the next build faster. The compiler can hold several gigabytes of memory "
+                + "while it stays open.",
+            Default = false,
+            TurnOnQuestion = new SettingQuestion(
+                "Keep the C# compiler ready",
+                "Keep the compiler running after a build?",
+                "After each successful build, Kitbash asks the C# compiler to stay open so the next "
+                + "build is faster. It does not compile anything extra. The compiler can hold several "
+                + "gigabytes of memory, and it closes after the time you pick without a build. Turning this off "
+                + "later does not close one that is already running.",
+                "Turn on"),
+        };
+
+        CompilerIdleMinutes = new SettingDescriptor<int>
+        {
+            Key = "godot.compilerIdleMinutes",
+            Name = "Close the compiler after",
+            Description =
+                "How long it stays open without a build. A shorter time starts once the running "
+                + "compiler has closed.",
+            Default = 240,
+            Rules =
+            [
+                new ChoiceRule<int>(
+                    [
+                        new SettingChoice<int>(30, "30 minutes"),
+                        new SettingChoice<int>(60, "1 hour"),
+                        new SettingChoice<int>(120, "2 hours"),
+                        new SettingChoice<int>(180, "3 hours"),
+                        new SettingChoice<int>(240, "4 hours"),
+                    ]),
+            ],
+        };
+
         Page = PageOf([EngineDirectory, DefaultEngine, OnPath]);
     }
 
@@ -88,6 +127,12 @@ public sealed class GodotSettingsSchema
     /// </summary>
     public SettingDescriptor<string> BuildTool { get; }
 
+    /// <summary>Whether a build asks the compiler to stay running for longer than its own ten minutes.</summary>
+    public SettingDescriptor<bool> KeepCompilerWarm { get; }
+
+    /// <summary>In minutes. Read only while <see cref="KeepCompilerWarm"/> is on.</summary>
+    public SettingDescriptor<int> CompilerIdleMinutes { get; }
+
     public SettingsPage Page { get; }
 
     /// <summary>The same page with a row of the app's own under <see cref="OnPath"/>.</summary>
@@ -106,7 +151,7 @@ public sealed class GodotSettingsSchema
         Sections =
         [
             new SettingsSection("Installs", installs),
-            new SettingsSection("Opening a project", [BuildTool]),
+            new SettingsSection("Opening a project", [BuildTool, KeepCompilerWarm, CompilerIdleMinutes]),
         ],
     };
 }

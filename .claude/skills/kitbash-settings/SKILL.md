@@ -257,6 +257,11 @@ external tool paths are the four, since a window keeps the frame it opened with 
 description, because the window offers to restart on the strength of it. Do not write
 "takes effect at the next launch" in a description as well.
 
+**A toggle can ask before it is turned on**, through `TurnOnQuestion`, which holds the title,
+heading, detail and accepting button of a `ConfirmDialog`. Nothing is staged until the answer
+is yes, a refusal puts the toggle back, and turning it off never asks. Saving is still
+separate. `godot.keepCompilerWarm` is the first to use it.
+
 **The editor is derived unless named.** A bool is a toggle, a closed choice is a segment
 when it has at most three options of at most twelve characters and a dropdown otherwise, a
 setting carrying a `PathShapeRule` is a path field, a number is a number, an array is a
@@ -468,7 +473,7 @@ other**, so none of those can be shared through a workspace's team config by acc
 |---|---|
 | `WindowSettingsSchema` | `window.nativeChrome` |
 | `ExternalToolsSettingsSchema` | `tools.git.path`, `tools.dotnet.path` |
-| `GodotSettingsSchema` | `godot.engines.directory`, `godot.engines.default`, `godot.engines.onPath`, `godot.build`. The launcher adds a readout under `onPath` through `PageWith` |
+| `GodotSettingsSchema` | `godot.engines.directory`, `godot.engines.default`, `godot.engines.onPath`, `godot.build`, `godot.keepCompilerWarm`, `godot.compilerIdleMinutes`. The launcher adds a readout under `onPath` through `PageWith` |
 | `WorkspacesSettingsSchema` | `workspaces.directory` |
 | `WorkspaceGodotSettingsSchema` | `godot.engine` and `godot.repository`, the only ones in the `Workspace` home |
 | `UpdateSettingsSchema` | `updates.feed`, the launcher's, and **on no page** |

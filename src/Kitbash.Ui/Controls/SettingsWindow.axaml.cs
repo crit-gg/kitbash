@@ -75,6 +75,7 @@ public partial class SettingsWindow : ChromelessWindow
         }
 
         model.Saved += OnSaved;
+        model.Ask = AskAsync;
 
         var start = StartPage is { } page ? model.Find(page) : null;
 
@@ -83,6 +84,10 @@ public partial class SettingsWindow : ChromelessWindow
             await Show(first);
         }
     }
+
+    private Task<bool> AskAsync(SettingQuestion question) =>
+        ConfirmDialog.For(question.Title, question.Heading, question.Detail, question.Accept)
+            .ShowFor<bool>(this);
 
     /// <summary>Everything staged is written, so there is nothing left to be here for.</summary>
     private void OnSaved(object? sender, EventArgs e) => Close();

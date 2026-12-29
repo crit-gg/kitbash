@@ -101,6 +101,9 @@ public sealed class SettingDescriptor<T> : ISettingDescriptor
     /// <inheritdoc cref="ISettingDescriptor.NeedsRestart"/>
     public bool NeedsRestart { get; init; }
 
+    /// <inheritdoc cref="ISettingDescriptor.TurnOnQuestion"/>
+    public SettingQuestion? TurnOnQuestion { get; init; }
+
     public Type ValueType => typeof(T);
 
     /// <summary>The merged value, with this descriptor's own default behind it.</summary>

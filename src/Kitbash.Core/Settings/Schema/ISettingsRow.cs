@@ -47,6 +47,9 @@ public interface ISettingDescriptor : ISettingsRow
     /// </summary>
     bool NeedsRestart { get; }
 
+    /// <summary>Asked before a toggle is turned on, and never when it is turned off. Null asks nothing.</summary>
+    SettingQuestion? TurnOnQuestion { get; }
+
     /// <summary>Drawn after a number, such as px or ms. Null when there is none.</summary>
     string? Unit { get; }
 

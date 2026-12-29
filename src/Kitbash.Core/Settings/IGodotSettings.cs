@@ -36,4 +36,10 @@ public interface IGodotSettings
     /// <see cref="Kitbash.Core.Godot.GodotBuildTool.Auto"/> unless a person said.
     /// </summary>
     Kitbash.Core.Godot.GodotBuildTool BuildTool { get; }
+
+    /// <summary>Whether the C# compiler is asked to stay running after a build.</summary>
+    bool KeepCompilerWarm { get; }
+
+    /// <summary>How long that compiler stays without a build, from 30 minutes to 4 hours.</summary>
+    TimeSpan CompilerIdleTime { get; }
 }
